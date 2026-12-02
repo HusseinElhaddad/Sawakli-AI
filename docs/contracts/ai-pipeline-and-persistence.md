@@ -2,8 +2,8 @@
 
 **Lifecycle:** concrete contract prepared for affected-owner review under ARCH-03.
 Typed contracts, adapters and fixture validation are implemented. AI-06 now supplies
-production execution/persistence on its feature branch; independent review/merge and
-WORK-04 dispatch remain separate gates. ADR 0002 is still prepared for review. See
+production execution/persistence on its feature branch. WORK-04 dispatch is implemented
+on `feat/work-04`; independent review/merge remains a gate. ADR 0002 is still prepared for review. See
 [ADR 0002](../adr/0002-ai-pipeline-and-persistence-boundaries.md) for decisions and alternatives.
 
 ## 1. Ownership and current endpoints
@@ -37,6 +37,10 @@ UI may translate them to labels. No cancellation HTTP endpoint is implemented he
 | campaign_ids | tuple[UUID, ...] or None | None = all owned campaigns; reject empty/duplicate selection |
 | as_of | date | Job.created_at converted to UTC, then date; identical on retry |
 | contract_version | literal ai-pipeline-v1 | Reject unknown versions |
+
+The legacy `jobs.created_at` column is `TIMESTAMP WITHOUT TIME ZONE` and stores UTC wall time.
+When SQLAlchemy returns a naive value, the Worker treats it as UTC before deriving `as_of`; an
+aware value is converted to UTC first.
 
 Worker verifies all three identities against the database before dispatch. AI-06
 rechecks the job organization and run linkage before publishing. A client cannot choose
@@ -179,12 +183,12 @@ model_runs.execution_metadata.omissions. PipelineOutcome's shape remains unchang
 The Worker control boundary is `request_job_cancellation(organization_id, job_id)
 -> JobStatus`: an authorized in-process Worker control action locks that tenant's job,
 returns its completed status if publication already won, otherwise marks an eligible
-PENDING/RUNNING job CANCELLED. It supplies the cancellation signal observed by AI.
+PENDING/RUNNING job CANCELLED. WORK-04 implements this action in the Worker loop. The
+AI cancellation signal is a separate fresh-session read of that job's committed status.
 There is no new API-to-Worker network call or human-facing cancellation route in v1.
 An AI-facing cancellation facade, if used for ARCH-05, delegates to this injected
 Worker-owned action; it must not make AI another writer of jobs or import Worker code.
-Real control wiring belongs to WORK-04; the boolean CancellationCheck is implemented
-here as the typed observation boundary, not as a working cancellation command.
+The boolean CancellationCheck remains the typed AI observation boundary.
 
 | model_runs transition | Rule |
 |---|---|
@@ -226,9 +230,11 @@ attempt count. A separate immutable per-attempt audit table is not introduced by
    is not retried. A scikit-learn fit may finish before the next cooperative checkpoint.
 
 V1 has no PARTIAL_SUCCESS publication and no per-campaign savepoints. Retain existing
-Worker enum values for other jobs. Max three attempts remains unchanged. WORK-04 must
-serialize attempts per job and prevent re-execution of still-active timed-out computation
-before claiming retry-safe behavior. An arbitrary overlapping stale-worker/lease solution
+Worker enum values for other jobs. Max three attempts remains unchanged. WORK-04 serializes
+attempts with a PostgreSQL session-level advisory lock derived from the job ID. The Worker
+releases its job-row lock before computation and uses the advisory lock to keep concurrent
+dispatch and timeout recovery from starting another active attempt. A PostgreSQL crash or
+connection loss releases the lock. An arbitrary overlapping stale-worker/lease solution
 is separately gated FUT-04; no exactly-once claim is made here.
 
 Snapshot limitation: frozen as_of prevents future-date leakage but not corrections to
@@ -289,9 +295,9 @@ Python tests exercise the actual typed models and pure adapters separately.
 | AI-05 | Pure seven-day scenario math, assumptions, undefined ratios; stored example via AI-06 adapter | Hussein / Ahmed |
 | AI-06 | run_pipeline, input guards, explicit metric evidence extraction, latest-day signal selection, output repositories, atomic publication, outcome replay | Hussein / affected owners |
 | AI-07 | Tenant/output tagging, read-only canonical inputs, secret exclusion, >=70% applicable coverage; real role tests after ADR 0001 rollout | Hussein / Mohamed |
-| WORK-04 | Reserve run ID, direct dispatch, cancellation checkpoints, short transactions, serial retries, reconcile committed run after crash | El-Farouk / Hussein |
+| WORK-04 | Implemented on `feat/work-04`: run-ID reservation, direct dispatch, cancellation, serialized attempts, and timeout replay reconciliation; review/merge pending | El-Farouk / Hussein |
 | API-05 | Stored output APIs, no-data/processing/degraded states, undefined-ratio marker projection | Ahmed / Abdulrahman |
-| ARCH-05 / Worker | Reconcile cancellation initiation and terminal state mapping with this contract; do not add AI-to-Worker import cycle | El-Farouk / Hussein |
+| ARCH-05 / Worker | Review cancellation initiation and terminal state mapping against WORK-04; do not add an AI-to-Worker import cycle | El-Farouk / Hussein |
 | Data / runtime-role cleanup | Confirm read permissions and Worker process ai_layer_role bundle; add successor migration only in owning task | Youssef / Mohamed and Ahmed |
 | QA / shared contract | Review fixtures, mapping and ADR; expand production checks when adapters land | Mohamed / affected owners |
 

@@ -1,23 +1,34 @@
+import json
+import logging
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+from pydantic import ValidationError
 from sqlalchemy import case, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from sawakli.ai.contracts import PipelineOutcome
 from sawakli.core.config import settings
 from sawakli.data.ingestion import record_sync_failure
 from sawakli.db.models.jobs import Job
+from sawakli.db.tables import model_runs_table
 from sawakli.shared.enums import JobStatus, JobType
 from sawakli.worker.jobs.claim import claim_next_job
+from sawakli.worker.jobs.execution_guard import job_execution_guard
 from sawakli.worker.jobs.lifecycle import transition_job_status
 from sawakli.worker.jobs.timeout import is_job_timed_out
-from sawakli.worker.orchestration.execute import execute_job
+from sawakli.worker.orchestration.execute import (
+    build_pipeline_request,
+    execute_job,
+    map_pipeline_outcome,
+)
 from sawakli.worker.orchestration.synch import run_sync_job
 from sawakli.worker.scheduler.source_scheduler import find_due_sources
 
 # Tracks the last sync scheduling check in this worker process.
 _last_sync_check: datetime | None = None
+logger = logging.getLogger(__name__)
 
 
 def _save_transition(
@@ -90,6 +101,40 @@ def _get_current_job_status(
         return None
 
     return JobStatus(status)
+
+
+def _stored_pipeline_status(db: Session, job: Job) -> JobStatus | None:
+    """Return the Worker status for a finalized, tenant-owned AI run, if one exists."""
+    if job.model_run_id is None:
+        return None
+
+    row = (
+        db.execute(
+            select(model_runs_table.c.status, model_runs_table.c.execution_metadata).where(
+                model_runs_table.c.id == job.model_run_id,
+                model_runs_table.c.organization_id == job.organization_id,
+            )
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None or row["status"] not in {"SUCCESS", "FAILED", "CANCELLED"}:
+        return None
+
+    metadata = row["execution_metadata"]
+    raw_outcome = metadata.get("outcome") if isinstance(metadata, dict) else None
+    if raw_outcome is None:
+        logger.error("Finalized AI run has no outcome for job %s", job.id)
+        return JobStatus.FAILED
+
+    try:
+        outcome = PipelineOutcome.model_validate_json(json.dumps(raw_outcome))
+        if outcome.status.value != row["status"]:
+            raise ValueError("stored outcome status differs from model run status")
+        return map_pipeline_outcome(build_pipeline_request(job), outcome)
+    except (ValidationError, ValueError):
+        logger.error("Finalized AI outcome is invalid for job %s", job.id)
+        return JobStatus.FAILED
 
 
 def _get_timed_out_job(db: Session) -> Job | None:
@@ -182,44 +227,63 @@ def run_once(db: Session) -> list[Job]:
         processed_jobs.append(pending_job)
 
     if timed_out_job is not None:
-        # A timeout is treated like an execution error and enters
-        # the same retry/backoff logic used by failed executions.
-        if timed_out_job.job_type == JobType.SYNC and timed_out_job.source_id is not None:
-            record_sync_failure(
-                db=db,
-                data_source_id=timed_out_job.source_id,
-                organization_id=timed_out_job.organization_id,
-                message="The sync took too long and will be retried.",
-            )
-        _save_transition(
-            db,
-            timed_out_job,
-            JobStatus.ERROR,
-        )
+        if timed_out_job.job_type == JobType.ANALYSIS:
+            with job_execution_guard(timed_out_job.id) as acquired:
+                if acquired:
+                    # Release the row lock before reconciling or resuming the AI run.
+                    db.commit()
+                    if timed_out_job.model_run_id is None:
+                        recovered_status = JobStatus.ERROR
+                    else:
+                        stored_status = _stored_pipeline_status(db, timed_out_job)
+                        if stored_status is None:
+                            recovered_status = execute_job(timed_out_job)
+                        else:
+                            recovered_status = stored_status
 
-        processed_jobs.append(timed_out_job)
+                    # Re-lock and save only if cancellation or completion did not win.
+                    db.refresh(timed_out_job, with_for_update=True)
+                    if JobStatus(timed_out_job.status) == JobStatus.RUNNING:
+                        _save_transition(db, timed_out_job, recovered_status)
+            processed_jobs.append(timed_out_job)
+        else:
+            if timed_out_job.source_id is not None:
+                record_sync_failure(
+                    db=db,
+                    data_source_id=timed_out_job.source_id,
+                    organization_id=timed_out_job.organization_id,
+                    message="The sync took too long and will be retried.",
+                )
+            _save_transition(db, timed_out_job, JobStatus.ERROR)
+            processed_jobs.append(timed_out_job)
 
     elif running_job is not None:
         if running_job.job_type == JobType.SYNC:
             proposed_status = run_sync_job(db, running_job)
+            current_status = _get_current_job_status(db, running_job.id)
+            if current_status != JobStatus.CANCELLED:
+                _save_transition(db, running_job, proposed_status)
+            processed_jobs.append(running_job)
         else:
-            proposed_status = execute_job(running_job)
+            current_status = _get_current_job_status(db, running_job.id)
+            if current_status == JobStatus.CANCELLED:
+                processed_jobs.append(running_job)
+            else:
+                if running_job.model_run_id is None:
+                    running_job.model_run_id = uuid4()
 
-        # Re-check the database immediately before writing the execution result.
-        # The job may have been cancelled while execute_job() was running.
-        current_status = _get_current_job_status(
-            db,
-            running_job.id,
-        )
+                # The AI pipeline locks the job in its own session, so release this tick's locks.
+                db.commit()
+                with job_execution_guard(running_job.id) as acquired:
+                    if acquired:
+                        proposed_status = execute_job(running_job)
 
-        if current_status != JobStatus.CANCELLED:
-            _save_transition(
-                db,
-                running_job,
-                proposed_status,
-            )
+                        # Re-lock before saving so cancellation or completion can take priority.
+                        db.refresh(running_job, with_for_update=True)
+                        if JobStatus(running_job.status) == JobStatus.RUNNING:
+                            _save_transition(db, running_job, proposed_status)
 
-        processed_jobs.append(running_job)
+                processed_jobs.append(running_job)
 
     db.commit()
 

@@ -40,6 +40,7 @@ Important technical information must be maintained here, not only in Notion or a
 - [UI-04 dashboard KPI cards and campaign table](ui/UI-04-dashboard-kpis-and-campaign-table.md)
 - [Release and demo checklist](testing/release-checklist.md)
 - [WORK-03 connector sync](worker/WORK-03-connector-sync.md)
+- [WORK-04 AI execution](worker/WORK-04-ai-execution.md)
 
 ## Categories
 
