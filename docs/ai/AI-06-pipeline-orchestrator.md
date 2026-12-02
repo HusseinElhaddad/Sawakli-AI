@@ -440,9 +440,10 @@ GROUP BY r.id;
 ## 15. Known Limitations
 
 Cancellation is cooperative; an in-flight sklearn fit finishes before the next check.
-Worker must serialize active attempts, use fresh cancellation Sessions, reconcile
-committed run success before timeout recovery, and avoid concurrently retrying a still
-active fit. AI-06 does not supply distributed exactly-once execution or stale leases.
+WORK-04 implements a per-job PostgreSQL advisory execution guard, fresh tenant-scoped
+cancellation Sessions, and timeout reconciliation before retrying. Its PostgreSQL-backed
+acceptance tests pass in the local backend suite; two existing Nour demo-data tests were
+excluded as out of scope. AI-06 does not supply distributed exactly-once execution or stale leases.
 
 Equal facts/configuration yield equal analytical results, but corrections to old facts
 can change a failed retry. Successful replay uses persisted results. Snapshot/versioning
@@ -456,8 +457,8 @@ No review, ADR acceptance, real production dispatch or runtime-role rollout is i
 
 ## 16. Follow-Up Tasks
 
-- WORK-04 / El-Farouk: reserve/reuse the run ID, commit claim quickly, call this boundary,
-  validate returned identities, serialize retries and cancellation, reconcile crash/timeout success.
+- WORK-04 / El-Farouk: implemented on `feat/work-04`; independent review, PostgreSQL
+  acceptance, and merge remain open.
 - API-05 / Ahmed and UI owner: serve stored outcomes/cards/simulations and expose marked ratios
   as unavailable; show missing-history and omitted-campaign states.
 - AI-07 / Hussein and QA: broader isolation/security/coverage acceptance and role-scoped tests.
@@ -471,6 +472,7 @@ No review, ADR acceptance, real production dispatch or runtime-role rollout is i
 - [Execution plan](plans/ai-pipeline-execution.md)
 - [Implementation and learning guide](guides/ai-pipeline-implementation-explained.md)
 - [Pipeline contract](../contracts/ai-pipeline-and-persistence.md)
+- [WORK-04 Worker execution](../worker/WORK-04-ai-execution.md)
 - [Simulation contract](../contracts/action-simulation.md)
 - [Canonical schema](../../tests/contracts/canonical.json)
 - [Pipeline source](../../apps/backend/src/sawakli/ai/pipeline.py)

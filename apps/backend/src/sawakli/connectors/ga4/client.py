@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 from ..errors import ConnectorError
@@ -122,7 +122,7 @@ class MockGA4Client:
                     ],
                 }
             )
-            current_date = current_date.replace(day=current_date.day + 1)
+            current_date += timedelta(days=1)
 
         return {
             "rows": mock_rows,

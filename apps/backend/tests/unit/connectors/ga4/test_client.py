@@ -35,6 +35,21 @@ class TestMockGA4Client:
         assert "rows" in response
         assert len(response["rows"]) > 0
 
+    def test_fetch_report_advances_across_month_end(self) -> None:
+        from sawakli.connectors.ga4 import GA4QueryParams
+
+        response = MockGA4Client().fetch_report(
+            property_id="123456789",
+            access_token="test_token",
+            params=GA4QueryParams(start_date="2026-11-30", end_date="2026-12-01"),
+        )
+
+        assert isinstance(response, dict)
+        assert [row["dimensions"][0] for row in response["rows"]] == [
+            "2026-11-30",
+            "2026-12-01",
+        ]
+
     def test_fetch_report_requires_access_token(self) -> None:
         """Verify authentication error when token is missing."""
         from sawakli.connectors.ga4 import GA4QueryParams
