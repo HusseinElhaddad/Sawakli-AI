@@ -1,0 +1,80 @@
+F..FEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE........................ [ 11%]
+............sssssss.ss.................................................. [ 23%]
+........................................................................ [ 34%]
+........................................................................ [ 46%]
+........................................................................ [ 57%]
+........................................................................ [ 69%]
+........................................................................ [ 81%]
+........................................................................ [ 92%]
+.............................................                            [100%]
+============================== warnings summary ===============================
+C:\Users\Redcon\AppData\Local\Programs\Python\Python312\Lib\site-packages\starlette\testclient.py:53
+  C:\Users\Redcon\AppData\Local\Programs\Python\Python312\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+apps/backend/tests/integration/ai/test_database_loader.py::test_seeded_nour_database_loads_all_campaign_days_in_order
+  C:\Users\Redcon\AppData\Local\Programs\Python\Python312\Lib\site-packages\alembic\config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+apps/backend/tests/test_connectors_api.py::test_invalid_csv_marks_source_failed_without_canonical_rows
+  C:\Users\Redcon\AppData\Local\Programs\Python\Python312\Lib\site-packages\anyio\_backends\_asyncio.py:1100: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    result = context.run(func, *args)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED apps/backend/tests/integration/ai/test_database_loader.py::test_seeded_nour_database_loads_all_campaign_days_in_order
+FAILED apps/backend/tests/integration/ai/test_forecasting_integration.py::test_seeded_nour_data_generates_read_only_forecasts_and_evaluations
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_real_chain_atomic_tags_foreign_keys_markers_and_human_replay
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_empty_workspace
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_sparse_and_gapped_baselines_preserve_independent_outputs[True]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_sparse_and_gapped_baselines_preserve_independent_outputs[False]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_foreign_or_inconsistent_request_rejected[organization_id]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_foreign_or_inconsistent_request_rejected[job_id]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_foreign_or_inconsistent_request_rejected[model_run_id]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_foreign_or_inconsistent_request_rejected[campaign_ids]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_foreign_or_inconsistent_request_rejected[as_of]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_foreign_campaign_in_stored_job_rejected
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_foreign_existing_run_rejected_without_mutation
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_invalid_loaded_or_structured_data_is_nonretryable[duplicate]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_invalid_loaded_or_structured_data_is_nonretryable[metric_evidence]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_publication_failure_rolls_back_every_output
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_computation_failure_eligible_retry_and_attempt_limit
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_cancellation_is_terminal_and_publishes_nothing[before_compute]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_cancellation_is_terminal_and_publishes_nothing[before_publish]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_cancellation_is_terminal_and_publishes_nothing[stored]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_concurrent_publishers_recheck_success_after_optimistic_check
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_publication_cancellation_lock_ordering_separate_sessions[publication]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_publication_cancellation_lock_ordering_separate_sessions[cancellation]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_failure_recording_outage_propagates_to_worker
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_read_snapshot_is_read_only_consistent_and_released_before_compute
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_actual_foreign_campaign_rejected_even_when_stored_on_job
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_zero_conversion_baseline_preserves_nonpause_undefined_ratio_markers
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_unclaimed_or_ineligible_job_rejected[status-PENDING]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_unclaimed_or_ineligible_job_rejected[claimed_at-None]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_unclaimed_or_ineligible_job_rejected[retry_count-3]
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_as_of_uses_utc_creation_date_and_never_future_facts
+ERROR apps/backend/tests/integration/ai/test_pipeline.py::test_historical_anomalies_do_not_enrich_current_recommendations
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_real_chain_access_audit_immutable_inputs_and_alternating_tenants
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_failure_cannot_leak_secret_canary
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_migrated_ai_bundle_denies_sensitive_reads[users]
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_migrated_ai_bundle_denies_sensitive_reads[oauth_connections]
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_migrated_ai_bundle_denies_sensitive_reads[connector_tokens]
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_migrated_ai_bundle_denies_sensitive_reads[raw_api_responses]
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_migrated_ai_bundle_denies_canonical_and_human_decision_writes[INSERT INTO daily_metrics DEFAULT VALUES]
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_migrated_ai_bundle_denies_canonical_and_human_decision_writes[UPDATE daily_metrics SET spend=0]
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_migrated_ai_bundle_denies_canonical_and_human_decision_writes[DELETE FROM daily_metrics]
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_migrated_ai_bundle_denies_canonical_and_human_decision_writes[UPDATE recommendations SET status='approved']
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_restricted_identity_rls_positive_controls_and_context_reset
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_actual_ai_bundle_lacks_pipeline_job_lock_privileges
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_restricted_ai_can_publish_owned_forecast_but_not_foreign_row
+ERROR apps/backend/tests/integration/ai/test_security_isolation.py::test_input_transaction_rejects_actual_write
+SKIPPED [1] apps\backend\tests\integration\connectors\oauth\test_postgres_repository.py:83: TEST_DATABASE_URL not set — skipping tests against a real Postgres instance
+SKIPPED [1] apps\backend\tests\integration\connectors\oauth\test_postgres_repository.py:89: TEST_DATABASE_URL not set — skipping tests against a real Postgres instance
+SKIPPED [1] apps\backend\tests\integration\connectors\oauth\test_postgres_repository.py:104: TEST_DATABASE_URL not set — skipping tests against a real Postgres instance
+SKIPPED [1] apps\backend\tests\integration\connectors\oauth\test_postgres_repository.py:120: TEST_DATABASE_URL not set — skipping tests against a real Postgres instance
+SKIPPED [1] apps\backend\tests\integration\connectors\oauth\test_postgres_repository.py:140: TEST_DATABASE_URL not set — skipping tests against a real Postgres instance
+SKIPPED [1] apps\backend\tests\integration\connectors\oauth\test_postgres_repository.py:151: TEST_DATABASE_URL not set — skipping tests against a real Postgres instance
+SKIPPED [1] apps\backend\tests\integration\connectors\oauth\test_postgres_repository.py:163: TEST_DATABASE_URL not set — skipping tests against a real Postgres instance
+SKIPPED [1] apps\backend\tests\integration\data\test_entity_normalization.py:94: TEST_DATABASE_URL not set — skipping real Postgres integration tests
+SKIPPED [1] apps\backend\tests\integration\data\test_entity_normalization.py:123: TEST_DATABASE_URL not set — skipping real Postgres integration tests
+2 failed, 566 passed, 9 skipped, 3 warnings, 44 errors in 274.24s (0:04:34)

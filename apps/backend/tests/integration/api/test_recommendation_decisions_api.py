@@ -23,6 +23,10 @@ class Org(NamedTuple):
     headers: dict[str, str]
 
 
+# Organizations created by the current test. Cleanup touches only their rows.
+_ORG_IDS: list[UUID] = []
+
+
 @pytest.fixture(autouse=True)
 def _clean_audit_log(client: TestClient, db_session: Session) -> Generator[None, None, None]:
     """Empty the audit table before `client` teardown deletes users.
@@ -38,12 +42,20 @@ def _clean_audit_log(client: TestClient, db_session: Session) -> Generator[None,
     assert str(db_name).endswith("_test"), f"refusing to clean database {db_name}"
 
     db_session.execute(text("ALTER TABLE recommendation_audit_log DISABLE TRIGGER USER"))
-    db_session.execute(text("DELETE FROM recommendation_audit_log"))
+    for org_id in _ORG_IDS:
+        db_session.execute(
+            text("DELETE FROM recommendation_audit_log WHERE organization_id = :org"),
+            {"org": org_id},
+        )
     db_session.execute(text("ALTER TABLE recommendation_audit_log ENABLE TRIGGER USER"))
     # Remove seeded rows so the `client` teardown can delete the organizations.
-    for table in ("recommendations", "model_runs", "campaigns", "data_sources"):
-        db_session.execute(text(f"DELETE FROM {table}"))
+    for org_id in _ORG_IDS:
+        for table in ("recommendations", "model_runs", "campaigns", "data_sources"):
+            db_session.execute(
+                text(f"DELETE FROM {table} WHERE organization_id = :org"), {"org": org_id}
+            )
     db_session.commit()
+    _ORG_IDS.clear()
 
 
 def make_org(client: TestClient, db_session: Session) -> Org:
@@ -64,6 +76,7 @@ def make_org(client: TestClient, db_session: Session) -> Org:
         .where(User.email == email)
     )
     assert org_id is not None
+    _ORG_IDS.append(org_id)
     return Org(org_id, auth_header(token))
 
 
