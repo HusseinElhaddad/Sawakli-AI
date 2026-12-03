@@ -609,6 +609,10 @@ any change fails the test. The temporary directory is removed in all cases.
 
 ## 13. Testing
 
+The UI union parser regression check covers LF, CRLF and mixed line endings, consecutive unions,
+and missing or extra literal values. It runs through `node scripts/run-contracts.mjs`; the existing
+deliberate-mismatch suite still verifies that the full UI validator rejects a contract mismatch.
+
 ### Unit Tests
 
 - `node tests/contracts/test-deliberate-mismatch.mjs`: 23 injected-mismatch cases (Section 8.5)
@@ -648,6 +652,11 @@ any change fails the test. The temporary directory is removed in all cases.
 - QA-05 extends the same harness (for example ADR 0001 FU-09 runtime logins in the test database).
 
 ## 14. Verification
+
+**Windows line-ending follow-up (3 December 2026):** `node tests/contracts/test-ui-union-parser.mjs`
+**PASS**; `node tests/contracts/validate-ui-types.mjs` **PASS**; and
+`node scripts/run-contracts.mjs` **PASS** (7/7, including the deliberate-mismatch suite). The UI
+union parser normalizes CRLF to LF in memory; it does not modify source files or contract values.
 
 Commands executed on Windows 10, Python 3.12.10 (backend), Node v24.19.0, Docker 29.8.1,
 PostgreSQL 18, on branch `feature/QA-00-contract-validators-ci-harness` (base `main` `622ed92`; `main`

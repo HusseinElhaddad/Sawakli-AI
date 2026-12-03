@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CONTRACT_PATH } from './contract-lib.mjs'
+import { extractUnionValues } from './ui-union-parser.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '../..')
@@ -29,21 +30,6 @@ function extractTypeBody(source, typeName) {
   )
   const match = source.match(pattern)
   return match ? match[1] : null
-}
-
-function extractUnionValues(source, typeName) {
-  const pattern = new RegExp(
-    `export\\s+type\\s+${typeName}\\s*=[\\s\\S]*?(?=\\n\\nexport|\\n\\n\\S|$)`,
-    ''
-  )
-  const match = source.match(pattern)
-  if (!match) return null
-  const raw = match[0]
-  const values = []
-  for (const m of raw.matchAll(/'([^']+)'/g)) {
-    values.push(m[1])
-  }
-  return values.length > 0 ? values : null
 }
 
 function extractFieldNames(body) {
