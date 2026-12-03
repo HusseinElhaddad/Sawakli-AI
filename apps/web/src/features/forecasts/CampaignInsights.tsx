@@ -11,7 +11,8 @@ export function CampaignInsights({ orgId, token, campaignId, history }: { orgId:
   const forecast = useQuery({ queryKey: ['ai-forecasts', orgId, campaignId], queryFn: () => getForecasts(token, campaignId), refetchInterval: (query) => query.state.data?.state === 'processing' || query.state.data?.refreshing ? 15000 : false })
   const anomalies = useQuery({ queryKey: ['ai-anomalies', orgId, campaignId, offset], queryFn: () => getCampaignAnomalies(token, campaignId, offset), refetchInterval: (query) => query.state.data?.state === 'processing' || query.state.data?.refreshing ? 15000 : false })
   return <>
-    <section aria-label="Forecast">
+    <section aria-label="Forecast" className={forecast.data?.state === 'ready' && forecast.data.data.length > 0 && history !== null ? '' : 'card campaign-insight-state'}>
+      {!(forecast.data?.state === 'ready' && forecast.data.data.length > 0 && history !== null) && <h2>Actual vs forecast</h2>}
       {forecast.isPending && <p role="status">Loading forecast…</p>}
       {forecast.isError && <div role="alert"><p>Forecast could not be loaded.</p><button className="btn btn-secondary" onClick={() => void forecast.refetch()}>Retry</button></div>}
       {!forecast.isError && forecast.data && <>
@@ -27,7 +28,7 @@ export function CampaignInsights({ orgId, token, campaignId, history }: { orgId:
         </>}
       </>}
     </section>
-    <section className="card" aria-labelledby="campaign-insights-title">
+    <section className="card campaign-insight-state" aria-labelledby="campaign-insights-title">
       <h2 id="campaign-insights-title">Related anomalies</h2>
       {anomalies.isPending && <p role="status">Loading related anomalies…</p>}
       {anomalies.isError && <div role="alert"><p>Related anomalies could not be loaded.</p><button className="btn btn-secondary" onClick={() => void anomalies.refetch()}>Retry</button></div>}
@@ -39,7 +40,7 @@ export function CampaignInsights({ orgId, token, campaignId, history }: { orgId:
         {anomalies.data.state === 'ready' && <>
           {anomalies.data.refreshing && <p role="status">Showing the latest completed results while analysis updates.</p>}
           {anomalies.data.data.length === 0 ? <p>No anomalies were found for this campaign.</p> : <ul>{anomalies.data.data.map((item) => <li key={item.id}>{item.metric_name} was {item.direction === 'above' ? 'above' : 'below'} its expected level. Severity: {item.severity}; detected {item.detected_at.slice(0, 10)} UTC.</li>)}</ul>}
-          <div><button className="btn btn-secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>Previous</button> <button className="btn btn-secondary" disabled={anomalies.data.data.length < 50} onClick={() => setOffset(offset + 50)}>Next</button></div>
+          {anomalies.data.data.length > 0 || offset > 0 ? <div className="campaign-pagination"><button className="btn btn-secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>Previous</button><button className="btn btn-secondary" disabled={anomalies.data.data.length < 50} onClick={() => setOffset(offset + 50)}>Next</button></div> : null}
         </>}
       </>}
     </section>

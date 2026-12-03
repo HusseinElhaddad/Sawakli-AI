@@ -31,10 +31,10 @@ export default function CampaignDetailPage() {
     { label: 'Start date', value: item.start_date ? formatDate(item.start_date) : NO_VALUE },
     { label: 'End date', value: item.end_date ? formatDate(item.end_date) : NO_VALUE },
   ]
-  return <>
+  return <div className="campaign-detail">
     <div className="breadcrumb"><Link href="/campaigns"><ArrowLeft /> Campaigns</Link><span>/</span><span>{item.name}</span></div>
-    <div className="card"><div className="campaign-heading"><h2>{item.name}</h2><PlatformBadge platform={item.platform} /><StatusBadge status={item.status} /></div><dl className="campaign-facts">{details.map((detail) => <div key={detail.label}><dt>{detail.label}</dt><dd>{detail.value}</dd></div>)}</dl><p className="muted-line">Spend, clicks, conversions and ratios for this campaign are in the <Link href="/campaigns">campaign table</Link>.</p></div>
+    <div className="card campaign-overview"><div className="campaign-heading"><h1>{item.name}</h1><PlatformBadge platform={item.platform} /><StatusBadge status={item.status} /></div><dl className="campaign-facts">{details.map((detail) => <div key={detail.label}><dt>{detail.label}</dt><dd>{detail.value}</dd></div>)}</dl><p className="campaign-overview-note">View aggregate results in the <Link href="/campaigns">campaign table</Link>.</p></div>
     {history.isError ? <ErrorState error={history.error} onRetry={() => void history.refetch()} /> : history.isPending ? <LoadingState label="Loading performance history…" /> : history.data.length === 0 ? <div className="card"><h2>Performance history</h2><p>No daily performance data is available in the last 365 days.</p></div> : <HistoryChart rows={history.data} />}
     <CampaignInsights key={`${session.organization.id}:${id}`} orgId={session.organization.id} token={session.access_token} campaignId={id} history={history.isSuccess ? history.data : null} />
-  </>
+  </div>
 }

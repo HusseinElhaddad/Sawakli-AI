@@ -1,14 +1,20 @@
+'use client'
+
+import { useState } from 'react'
 import { addDays } from '../aggregate'
 import { formatDate } from '../format'
 
 export type TimeSeries = {
   name: string
   color: string
+  dashed?: boolean
   points: readonly { date: string; value: number | null }[]
 }
 
-/** Displays already-normalized daily values; it does not define any API response shape. */
-export function TimeSeriesChart({ series, formatValue }: { series: readonly TimeSeries[]; formatValue: (value: number) => string }) {
+/** Displays normalized daily values without defining an API response shape. */
+export function TimeSeriesChart({ series, formatValue, metricLabel = 'Value' }: { series: readonly TimeSeries[]; formatValue: (value: number) => string; metricLabel?: string }) {
+  const [activeDate, setActiveDate] = useState<string | null>(null)
+  const [inspection, setInspection] = useState({ width: 800, visibleLeft: 0, visibleRight: 800, pointerY: 165 })
   const dates = [...new Set(series.flatMap((line) => line.points.map((point) => point.date)))].sort()
   const values = series.flatMap((line) => line.points.flatMap((point) => point.value === null ? [] : [point.value]))
   if (dates.length === 0 || values.length === 0) return null
@@ -17,36 +23,105 @@ export function TimeSeriesChart({ series, formatValue }: { series: readonly Time
   const end = Date.parse(`${dates[dates.length - 1]}T00:00:00Z`)
   const min = Math.min(0, ...values)
   const max = Math.max(0, ...values)
-  const x = (date: string) => end === start ? 330 : 90 + 480 * (Date.parse(`${date}T00:00:00Z`) - start) / (end - start)
-  const y = (value: number) => max === min ? 180 : 180 - 150 * (value - min) / (max - min)
+  const chartMin = min
+  const chartMax = min === max ? max + 1 : max
+  const x = (date: string) => end === start ? 440 : 110 + 660 * (Date.parse(`${date}T00:00:00Z`) - start) / (end - start)
+  const y = (value: number) => 280 - 230 * (value - chartMin) / (chartMax - chartMin)
+  const selected = activeDate && dates.includes(activeDate) ? activeDate : null
+  const dayCount = Math.round((end - start) / 86400000)
+  const tickCount = Math.min(7, dayCount + 1)
+  const ticks = Array.from({ length: tickCount }, (_, index) => new Date(start + (tickCount === 1 ? 0 : Math.round(index * dayCount / (tickCount - 1))) * 86400000).toISOString().slice(0, 10))
+  const chooseDate = (clientX: number, clientY: number, svg: SVGSVGElement) => {
+    const bounds = svg.getBoundingClientRect()
+    if (!bounds.width) return
+    const viewport = svg.parentElement?.getBoundingClientRect()
+    setInspection({ width: bounds.width, visibleLeft: Math.max(0, (viewport?.left ?? bounds.left) - bounds.left), visibleRight: Math.min(bounds.width, (viewport?.right ?? bounds.right) - bounds.left), pointerY: clientY - bounds.top })
+    const position = Math.max(110, Math.min(770, (clientX - bounds.left) / bounds.width * 800))
+    const time = end === start ? start : start + (position - 110) / 660 * (end - start)
+    setActiveDate(dates.reduce((closest, date) => Math.abs(Date.parse(`${date}T00:00:00Z`) - time) < Math.abs(Date.parse(`${closest}T00:00:00Z`) - time) ? date : closest, dates[0]))
+  }
 
-  return <>
-    <div aria-label="Chart legend">{series.map((line) => <span key={line.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 16 }}><span aria-hidden="true" style={{ width: 16, height: 3, background: line.color }} />{line.name}</span>)}</div>
-    <p className="muted-line">Gaps indicate missing days or unavailable values.</p>
-    <svg viewBox="0 0 600 225" role="img" aria-label={`${series.map((line) => line.name).join(' and ')} over time; exact values are in the table below`} style={{ width: '100%', maxHeight: 300 }}>
-      {[min, (min + max) / 2, max].map((value, index) => <g key={index}>
-        <line x1="90" x2="570" y1={y(value)} y2={y(value)} stroke="currentColor" opacity="0.2" />
-        <text x="82" y={y(value)} textAnchor="end" dominantBaseline="middle" fontSize="11" fill="currentColor">{formatValue(value)}</text>
-      </g>)}
-      <text x="90" y="205" fontSize="11" fill="currentColor">{formatDate(dates[0])}</text>
-      {end !== start && <text x="570" y="205" textAnchor="end" fontSize="11" fill="currentColor">{formatDate(dates[dates.length - 1])}</text>}
-      {series.map((line) => {
-        const segments: string[] = []
-        let previous: { date: string; value: number | null } | undefined
-        const points = [...line.points].sort((a, b) => a.date.localeCompare(b.date))
-        for (const point of points) {
-          if (point.value !== null) {
-            const coordinate = `${x(point.date)},${y(point.value)}`
-            if (previous && previous.value !== null && addDays(previous.date, 1) === point.date) segments[segments.length - 1] += ` ${coordinate}`
-            else segments.push(coordinate)
+  // Keep the tooltip in a predictable position and flip only at the chart edges.
+  const tooltipPosition = () => {
+    if (!selected) return { left: 0, top: 0 }
+    const scale = inspection.width / 800
+    const height = 330 * scale
+    const plotLeft = Math.max(0, inspection.visibleLeft)
+    const plotRight = Math.max(plotLeft + 1, Math.min(inspection.width, inspection.visibleRight))
+    const boxWidth = Math.min(190, Math.max(100, plotRight - plotLeft - 8))
+    const boxHeight = 45 + series.length * 20
+    const anchorX = x(selected) * scale
+    const candidatesAtDate = series.flatMap((line) => line.points.flatMap((point) => point.date === selected && point.value !== null ? [y(point.value) * scale] : []))
+    const anchorY = candidatesAtDate.length ? candidatesAtDate.reduce((closest, pointY) => Math.abs(pointY - inspection.pointerY) < Math.abs(closest - inspection.pointerY) ? pointY : closest) : inspection.pointerY
+    const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(value, Math.max(low, high)))
+    const gap = 10
+    const preferredLeft = anchorX + gap
+    const preferredTop = anchorY - boxHeight - gap
+    const left = preferredLeft + boxWidth <= plotRight - 4 ? preferredLeft : anchorX - boxWidth - gap
+    const top = preferredTop >= 4 ? preferredTop : anchorY + gap
+    return { left: clamp(left, plotLeft + 4, plotRight - boxWidth - 4), top: clamp(top, 4, height - boxHeight - 4), width: boxWidth }
+  }
+
+  return <div className="series-chart">
+    <div className="series-legend" aria-label="Chart legend">{series.map((line) => <span key={line.name}><i aria-hidden="true" style={{ borderColor: line.color, borderTopStyle: line.dashed ? 'dashed' : 'solid' }} />{line.name}</span>)}</div>
+    <div className="series-plot">
+      {selected ? <div className="series-tooltip" role="tooltip" style={tooltipPosition()}>
+        <strong>{formatDate(selected)}</strong>
+        {series.map((line) => {
+          const point = line.points.find((item) => item.date === selected)
+          return <div key={line.name}><span><i style={{ background: line.color }} />{line.name}</span><b>{point?.value == null ? '—' : formatValue(point.value)}</b></div>
+        })}
+      </div> : null}
+      <svg viewBox="0 0 800 330" role="img" tabIndex={0} aria-label={`${series.map((line) => line.name).join(' and ')} over time; use arrow keys to inspect values; exact values are in the table below`}
+        onPointerMove={(event) => chooseDate(event.clientX, event.clientY, event.currentTarget)}
+        onPointerLeave={() => setActiveDate(null)}
+        onFocus={(event) => {
+          const bounds = event.currentTarget.getBoundingClientRect()
+          const viewport = event.currentTarget.parentElement?.getBoundingClientRect()
+          if (bounds.width) setInspection({ width: bounds.width, visibleLeft: Math.max(0, (viewport?.left ?? bounds.left) - bounds.left), visibleRight: Math.min(bounds.width, (viewport?.right ?? bounds.right) - bounds.left), pointerY: bounds.height / 2 })
+          setActiveDate((date) => date ?? dates[0])
+        }}
+        onBlur={() => setActiveDate(null)}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+          event.preventDefault()
+          const index = selected ? dates.indexOf(selected) : 0
+          setActiveDate(dates[Math.max(0, Math.min(dates.length - 1, index + (event.key === 'ArrowRight' ? 1 : -1)))])
+        }}>
+        <text x="110" y="24" className="series-axis-title">{metricLabel}</text>
+        {[0, 1, 2, 3, 4].map((index) => {
+          const value = chartMin + (chartMax - chartMin) * index / 4
+          return <g key={index}><line x1="110" x2="770" y1={y(value)} y2={y(value)} className="series-grid" /><text x="96" y={y(value)} textAnchor="end" dominantBaseline="middle" className="series-axis-text">{formatValue(value)}</text></g>
+        })}
+        {ticks.map((date, index) => <text key={date} x={x(date)} y="304" textAnchor={index === 0 ? 'start' : index === ticks.length - 1 ? 'end' : 'middle'} className="series-axis-text">{formatDate(date)}</text>)}
+        <text x="440" y="326" textAnchor="middle" className="series-axis-title">Date</text>
+        {selected && <line x1={x(selected)} x2={x(selected)} y1="50" y2="280" className="series-crosshair" />}
+        {series.map((line) => {
+          const segments: string[] = []
+          let previous: { date: string; value: number | null } | undefined
+          const points = [...line.points].sort((a, b) => a.date.localeCompare(b.date))
+          for (const point of points) {
+            if (point.value !== null) {
+              const coordinate = `${x(point.date)},${y(point.value)}`
+              if (previous && previous.value !== null && addDays(previous.date, 1) === point.date) segments[segments.length - 1] += ` ${coordinate}`
+              else segments.push(coordinate)
+            }
+            previous = point
           }
-          previous = point
-        }
-        return <g key={line.name}>
-          {segments.map((points, index) => <polyline key={index} points={points} fill="none" stroke={line.color} strokeWidth="3" />)}
-          {points.map((point) => point.value === null ? null : <circle key={point.date} cx={x(point.date)} cy={y(point.value)} r="3" fill={line.color}><title>{`${line.name}: ${formatDate(point.date)} — ${formatValue(point.value)}`}</title></circle>)}
-        </g>
-      })}
-    </svg>
-  </>
+          return <g key={line.name}>
+            {segments.map((points, index) => <polyline key={index} points={points} fill="none" stroke={line.color} strokeWidth="3" strokeDasharray={line.dashed ? '8 5' : undefined} strokeLinecap="round" strokeLinejoin="round" />)}
+            {points.map((point, index) => {
+              if (point.value === null) return null
+              const previous = points[index - 1]
+              const next = points[index + 1]
+              const isolated = (!previous || previous.value === null || addDays(previous.date, 1) !== point.date) && (!next || next.value === null || addDays(point.date, 1) !== next.date)
+              if (points.length > 30 && selected !== point.date && !isolated) return null
+              return <circle key={point.date} cx={x(point.date)} cy={y(point.value)} r={selected === point.date ? 5 : 2.5} fill={line.color}><title>{`${line.name}: ${formatDate(point.date)} — ${formatValue(point.value)}`}</title></circle>
+            })}
+          </g>
+        })}
+      </svg>
+    </div>
+    <p className="series-hint">Hover over the chart or use the arrow keys to inspect values. Gaps indicate missing data.</p>
+  </div>
 }

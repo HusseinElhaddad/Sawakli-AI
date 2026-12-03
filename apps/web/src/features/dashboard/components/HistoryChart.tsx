@@ -19,16 +19,16 @@ export function HistoryChart({ rows }: { rows: readonly DailyMetric[] }) {
   const [metric, setMetric] = useState<Metric>('spend')
   const valid = rows.filter((row) => row[metric] !== null)
 
-  return <section className="card" aria-labelledby="history-title">
-    <div className="card-header"><h2 id="history-title">Performance history</h2></div>
-    <label htmlFor="history-metric">Metric </label>
+  return <section className="card campaign-chart-card" aria-labelledby="history-title">
+    <div className="campaign-section-header"><div><h2 id="history-title">Performance history</h2><p>Explore daily results for this campaign.</p></div>
+    <div className="campaign-metric-control"><label htmlFor="history-metric">Metric</label>
     <select id="history-metric" value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
       {(Object.keys(labels) as Metric[]).map((key) => <option key={key} value={key}>{labels[key]}</option>)}
-    </select>
-    <p className="muted-line">{formatDate(rows[0].date)} – {formatDate(rows[rows.length - 1].date)}. Gaps indicate missing days or unavailable values.</p>
+    </select></div></div>
+    <p className="campaign-chart-range">{formatDate(rows[0].date)} – {formatDate(rows[rows.length - 1].date)}</p>
     {valid.length === 0 ? <p>No {labels[metric]} values are available for this period.</p> :
-      <TimeSeriesChart series={[{ name: labels[metric], color: 'currentColor', points: rows.map((row) => ({ date: row.date, value: row[metric] })) }]} formatValue={(value) => display(metric, value)} />}
-    <details><summary>View daily values</summary><div style={{ overflowX: 'auto' }}><table><thead><tr><th scope="col">Date</th><th scope="col">{labels[metric]}</th></tr></thead><tbody>
+      <TimeSeriesChart metricLabel={labels[metric]} series={[{ name: labels[metric], color: 'var(--color-accent)', points: rows.map((row) => ({ date: row.date, value: row[metric] })) }]} formatValue={(value) => display(metric, value)} />}
+    <details className="campaign-values"><summary>View daily values</summary><div style={{ overflowX: 'auto' }}><table><thead><tr><th scope="col">Date</th><th scope="col">{labels[metric]}</th></tr></thead><tbody>
       {rows.map((row) => <tr key={row.date}><td>{formatDate(row.date)}</td><td>{display(metric, row[metric])}</td></tr>)}
     </tbody></table></div></details>
   </section>

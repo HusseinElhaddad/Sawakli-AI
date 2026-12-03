@@ -21,6 +21,7 @@ The detail page uses authenticated API-02 metrics and token-scoped API-05 foreca
 1. **History:** load the campaign and daily metrics for the signed-in organization and show selectable values. Tests cover error, empty and missing data.
 2. **Forecast:** load API-05 forecasts for the selected campaign, convert decimal strings to finite numbers, and compare spend, conversions or ROAS with actual values before and during the forecast period. The accessible table pairs actual and forecast values by date. Forecasts are estimates; empty values are never zero-filled.
 3. **Context:** show campaign-filtered anomalies in pages, with processing, no-data, failed, refreshing and retry states. Tests exercise key states and scoping parameters.
+4. **Chart interaction:** label the selected metric and date axes, with up to seven evenly spaced date ticks. Hover or keyboard inspection shows values by date in a floating tooltip above and to the right of the selected point where space permits, flipping at chart edges. The daily values table remains available for exact inspection. Forecast lines use a dashed style to distinguish them from actual values.
 
 ## 6. Inputs
 
@@ -56,7 +57,7 @@ Frontend component tests cover history, forecast mapping, processing, campaign c
 
 ## 14. Verification
 
-`npm test`: PASS (101 tests). `npm run type-check`, `npm run lint`, and `npm run build`: PASS; lint has one pre-existing mock-service warning. `node scripts/run-contracts.mjs`: PASS (7/7) after the UI union parser's Windows line-ending fix; see [QA-00](../testing/QA-00-contract-validators-and-integration-harness.md).
+`npm test`: PASS (107 tests). `npm run type-check`, `npm run lint`, and `npm run build`: PASS; lint has one pre-existing mock-service warning. `node scripts/run-contracts.mjs`: PASS (7/7) after the UI union parser's Windows line-ending fix; see [QA-00](../testing/QA-00-contract-validators-and-integration-harness.md).
 
 `python -m pytest -p no:cacheprovider tests/unit/api/test_ai_outputs_logic.py tests/integration/api/test_ai_outputs_isolation.py -v`: PASS (11 tests) in an isolated PostgreSQL container. Those isolation tests override organization authentication; they do not independently validate the JWT path. Browser: PASS for synthetic login, campaign history, stored actual-versus-forecast values with matching dates, a campaign anomaly, and a second campaign without forecasts or anomalies, using the real API and a disposable database. This is not comprehensive browser coverage of all states.
 
@@ -64,7 +65,7 @@ API-05 PR #40 was merged on 27 November 2026; its reported backend, integration,
 
 ## 15. Known Limitations
 
-Only the most recent 365 calendar days of history are requested; comparison uses up to 30 recorded days before the forecast plus recorded days within its horizon. Forecast confidence intervals are not plotted. Browser checks used synthetic data; all error, processing and pagination states were not exercised end-to-end.
+Only the most recent 365 calendar days of history are requested; comparison uses up to 30 recorded days before the forecast plus recorded days within its horizon. Forecast confidence intervals are not plotted. Browser checks used synthetic data and predate the chart redesign; the revised layout and tooltip have not been visually verified in a browser. All error, processing and pagination states were not exercised end-to-end.
 
 ## 16. Follow-Up Tasks
 

@@ -19,7 +19,7 @@ export function ForecastComparison({ history, forecasts }: { history: readonly D
     : []
   const actual = actualRows.map((row) => ({ date: row.date, value: row[metric] }))
   const hasActual = actual.some((point) => point.value !== null)
-  const format = (value: number) => metric === 'roas' ? formatRoas(value) : formatMoney(value)
+  const format = (value: number) => metric === 'roas' ? formatRoas(value) : metric === 'conversions' ? new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(value) : formatMoney(value)
   let points: { date: string; value: number }[]
   try { points = predicted.map((row) => ({ date: row.forecast_date, value: decimalValue(row.value) })) }
   catch { return <div className="data-state data-state-error" role="alert">Forecast values could not be displayed.</div> }
@@ -27,17 +27,17 @@ export function ForecastComparison({ history, forecasts }: { history: readonly D
   const actualByDate = new Map(actual.map((point) => [point.date, point.value]))
   const forecastByDate = new Map(points.map((point) => [point.date, point.value]))
 
-  return <section className="card" aria-labelledby="forecast-title">
-    <h2 id="forecast-title">Actual vs forecast</h2>
-    <p className="muted-line">Actual values show up to 30 recorded days before the forecast and any recorded days during it. Forecasts are estimates, not guaranteed results.</p>
-    <label htmlFor="forecast-metric">Forecast metric </label>
+  return <section className="card campaign-chart-card" aria-labelledby="forecast-title">
+    <div className="campaign-section-header"><div><h2 id="forecast-title">Actual vs forecast</h2><p>Compare recorded results with estimated performance.</p></div>
+    <div className="campaign-metric-control"><label htmlFor="forecast-metric">Forecast metric</label>
     <select id="forecast-metric" value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
       {(Object.keys(labels) as Metric[]).map((name) => <option key={name} value={name}>{labels[name]}</option>)}
-    </select>
+    </select></div></div>
+    <p className="campaign-chart-range">Actual values include up to 30 recorded days before the forecast and any during it. Forecasts are estimates.</p>
     {points.length === 0 ? <p>No {labels[metric]} forecast is available for this campaign.</p> : <>
       {!hasActual && <p>No recorded actual values are available for this forecast period.</p>}
-      <TimeSeriesChart series={[...(hasActual ? [{ name: 'Actual', color: 'var(--color-accent)', points: actual }] : []), { name: 'Forecast', color: 'var(--color-warning)', points }]} formatValue={format} />
-      <details><summary>View actual and forecast values</summary><div style={{ overflowX: 'auto' }}><table><thead><tr><th scope="col">Date</th><th scope="col">Actual {labels[metric]}</th><th scope="col">Forecast {labels[metric]}</th></tr></thead><tbody>{dates.map((date) => {
+      <TimeSeriesChart metricLabel={labels[metric]} series={[...(hasActual ? [{ name: 'Actual', color: 'var(--color-accent)', points: actual }] : []), { name: 'Forecast', color: 'var(--color-warning)', dashed: true, points }]} formatValue={format} />
+      <details className="campaign-values"><summary>View actual and forecast values</summary><div style={{ overflowX: 'auto' }}><table><thead><tr><th scope="col">Date</th><th scope="col">Actual {labels[metric]}</th><th scope="col">Forecast {labels[metric]}</th></tr></thead><tbody>{dates.map((date) => {
         const actualValue = actualByDate.get(date)
         const forecastValue = forecastByDate.get(date)
         return <tr key={date}><td>{formatDate(date)}</td><td>{actualValue == null ? '—' : format(actualValue)}</td><td>{forecastValue == null ? '—' : format(forecastValue)}</td></tr>
