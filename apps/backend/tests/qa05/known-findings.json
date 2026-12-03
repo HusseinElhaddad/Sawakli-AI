@@ -1,0 +1,182 @@
+{
+  "findings": [
+    {
+      "id": "F1",
+      "title": "recommendation_audit_log (0015) grants nothing to backend_role",
+      "scopes": [
+        {"check": "privilege", "bundle": "backend_role", "table": "recommendation_audit_log", "op": "SELECT"},
+        {"check": "privilege", "bundle": "backend_role", "table": "recommendation_audit_log", "op": "INSERT"}
+      ],
+      "expected": "allowed",
+      "observed": "denied",
+      "severity": "medium",
+      "dod": "DoD-2",
+      "owner": "Ahmed Ibrahem",
+      "task": "API-06 (PR #44, migration 0015)",
+      "reason": "LATENT: no effect while the app connects as the superuser. Once ADR 0001 runtime logins are switched on, every approve/reject/done fails with 42501. A new instance of the known ARCH-01 gap 'no default privileges for new tables' (pg_default_acl is empty). Fix: a successor migration granting backend_role SELECT, INSERT only.",
+      "classification": "new",
+      "latent": true,
+      "tests": ["tests/qa05/test_db_privileges.py::test_bundle_table_operation_matches_int01"]
+    },
+    {
+      "id": "F2",
+      "title": "recommendation_audit_log (0015) has no row-level security",
+      "scopes": [
+        {"check": "rls", "table": "recommendation_audit_log"}
+      ],
+      "expected": "rls=on, policies>0",
+      "observed": "rls=off, policies=0",
+      "severity": "low",
+      "dod": "DoD-1",
+      "owner": "Ahmed Ibrahem",
+      "task": "API-06 (PR #44, migration 0015)",
+      "reason": "LATENT: the superuser bypasses RLS today and API-06 filters by organization in code. Every other organization-owned table from 0007 (including execution_logs) has an org_isolation policy; the 0015 table does not, so RLS would not back up the app filter once runtime logins exist. Fix: ENABLE ROW LEVEL SECURITY plus an organization_id policy in a successor migration.",
+      "classification": "new",
+      "latent": true,
+      "tests": ["tests/qa05/test_db_rls.py::test_org_owned_table_has_rls_and_a_policy"]
+    },
+    {
+      "id": "F3",
+      "title": "Decisions are audited only in recommendation_audit_log, never in execution_logs (CP0 O-3)",
+      "scopes": [
+        {"check": "contract", "route": "POST /api/recommendations/{recommendation_id}/decision", "table": "execution_logs"}
+      ],
+      "expected": "one execution_logs row per decision (INT-01 v1.1 §1.1; API-06 card DoD)",
+      "observed": "execution_logs rows=0; recommendation_audit_log rows=1",
+      "severity": "medium",
+      "dod": "DoD-2",
+      "owner": "Ahmed Ibrahem",
+      "task": "API-06 (PR #44); INT-01 v1.2 update owned by Mohamed Hassan",
+      "reason": "Contract drift, not a security hole: the decision IS recorded immutably, but in a new table that INT-01 v1.1 does not define, while the INT-01 table and the card DoD name execution_logs. Nothing in src/ writes execution_logs. Resolve by either writing execution_logs as specified or recording recommendation_audit_log as the decision audit trail in INT-01 v1.2.",
+      "classification": "contract-drift",
+      "latent": false,
+      "tests": ["tests/qa05/test_api_mutations.py::test_decision_is_recorded_in_execution_logs_per_int01"]
+    },
+    {
+      "id": "F4",
+      "title": "worker_role cannot INSERT into jobs, but the Worker creates SYNC jobs",
+      "scopes": [
+        {"check": "privilege", "bundle": "worker_role", "table": "jobs", "op": "INSERT"}
+      ],
+      "expected": "allowed",
+      "observed": "denied",
+      "severity": "low",
+      "dod": "DoD-2",
+      "owner": "ADR 0001 deferred clean-up — owner to be assigned by the project lead (Hussein Elhaddad)",
+      "task": "WORK-03 (PR #39) with the ADR 0001 successor migration",
+      "reason": "LATENT: INT-01 v1.1 §2.3 says recurring jobs are a row insert by the Worker's own cron, and WORK-03's scheduler (scheduler/loop.py run_once) inserts SYNC jobs. Migration 0007 grants worker_role only SELECT and UPDATE(model_run_id, status) on jobs, and ADR 0001 §8's successor-migration list predates WORK-03, so it does not include INSERT.",
+      "classification": "new",
+      "latent": true,
+      "tests": ["tests/qa05/test_db_privileges.py::test_bundle_table_operation_matches_int01"]
+    },
+    {
+      "id": "F5",
+      "title": "backend_role can UPDATE and DELETE users and organizations",
+      "scopes": [
+        {"check": "privilege", "bundle": "backend_role", "table": "users", "op": "UPDATE"},
+        {"check": "privilege", "bundle": "backend_role", "table": "users", "op": "DELETE"},
+        {"check": "privilege", "bundle": "backend_role", "table": "organizations", "op": "UPDATE"},
+        {"check": "privilege", "bundle": "backend_role", "table": "organizations", "op": "DELETE"}
+      ],
+      "expected": "denied",
+      "observed": "allowed",
+      "severity": "low",
+      "dod": "DoD-2",
+      "owner": "ADR 0001 deferred clean-up — owner to be assigned by the project lead (Hussein Elhaddad)",
+      "task": "DATA-01 migration 0007; ADR 0001 §8",
+      "reason": "Known, deferred by project-lead decision (ADR 0001, 14 Oct 2026): listed among the 0007 over-grants to reconcile; INT-01 §2.2 says registration only. LATENT while the app is the superuser.",
+      "classification": "known-deferred-adr-0001",
+      "latent": true,
+      "tests": ["tests/qa05/test_db_privileges.py::test_bundle_table_operation_matches_int01"]
+    },
+    {
+      "id": "F6",
+      "title": "backend_role can SELECT raw_api_responses",
+      "scopes": [
+        {"check": "privilege", "bundle": "backend_role", "table": "raw_api_responses", "op": "SELECT"}
+      ],
+      "expected": "denied",
+      "observed": "allowed",
+      "severity": "low",
+      "dod": "DoD-2",
+      "owner": "ADR 0001 deferred clean-up — owner to be assigned by the project lead (Hussein Elhaddad)",
+      "task": "DATA-01 migration 0007; ADR 0001 §8",
+      "reason": "Known, deferred by project-lead decision (ADR 0001, 14 Oct 2026): INT-01 §3 keeps raw_api_responses internal to the Data Layer and no Backend code reads it. LATENT while the app is the superuser.",
+      "classification": "known-deferred-adr-0001",
+      "latent": true,
+      "tests": ["tests/qa05/test_db_privileges.py::test_bundle_table_operation_matches_int01"]
+    },
+    {
+      "id": "F7",
+      "title": "backend_role can UPDATE and DELETE the append-only execution_logs",
+      "scopes": [
+        {"check": "privilege", "bundle": "backend_role", "table": "execution_logs", "op": "UPDATE"},
+        {"check": "privilege", "bundle": "backend_role", "table": "execution_logs", "op": "DELETE"}
+      ],
+      "expected": "denied",
+      "observed": "allowed",
+      "severity": "low",
+      "dod": "DoD-2",
+      "owner": "ADR 0001 deferred clean-up — owner to be assigned by the project lead (Hussein Elhaddad)",
+      "task": "DATA-01 migration 0007; ADR 0001 §8",
+      "reason": "Known, deferred by project-lead decision (ADR 0001, 14 Oct 2026): INT-01 §1.1 defines execution_logs as append-only. LATENT while the app is the superuser.",
+      "classification": "known-deferred-adr-0001",
+      "latent": true,
+      "tests": ["tests/qa05/test_db_privileges.py::test_bundle_table_operation_matches_int01"]
+    },
+    {
+      "id": "F8",
+      "title": "worker_role can SELECT users and organizations",
+      "scopes": [
+        {"check": "privilege", "bundle": "worker_role", "table": "users", "op": "SELECT"},
+        {"check": "privilege", "bundle": "worker_role", "table": "organizations", "op": "SELECT"}
+      ],
+      "expected": "denied",
+      "observed": "allowed",
+      "severity": "low",
+      "dod": "DoD-2",
+      "owner": "ADR 0001 deferred clean-up — owner to be assigned by the project lead (Hussein Elhaddad); ARCH-05 decides whether the Worker needs organizations (El-Farouk Omar)",
+      "task": "DATA-01 migration 0007; ADR 0001 §7 B5",
+      "reason": "Known, deferred by project-lead decision (ADR 0001, 14 Oct 2026): INT-01 §1.1 says only Backend queries these tables, and no Worker code reads them (users includes hashed_password). Whether the scheduler needs organizations is ARCH-05's decision. LATENT while the Worker is the superuser.",
+      "classification": "known-deferred-adr-0001",
+      "latent": true,
+      "tests": ["tests/qa05/test_db_privileges.py::test_bundle_table_operation_matches_int01"]
+    },
+    {
+      "id": "F9",
+      "title": "worker_role cannot UPDATE the job columns WORK-02 writes",
+      "scopes": [
+        {"check": "privilege", "bundle": "worker_role", "table": "jobs", "op": "UPDATE(claimed_at)"},
+        {"check": "privilege", "bundle": "worker_role", "table": "jobs", "op": "UPDATE(retry_count)"},
+        {"check": "privilege", "bundle": "worker_role", "table": "jobs", "op": "UPDATE(next_retry_at)"}
+      ],
+      "expected": "allowed",
+      "observed": "denied",
+      "severity": "low",
+      "dod": "DoD-2",
+      "owner": "ADR 0001 deferred clean-up — owner to be assigned by the project lead (Hussein Elhaddad)",
+      "task": "DATA-01 migration 0007; ADR 0001 §5 and §8",
+      "reason": "Known, deferred by project-lead decision (ADR 0001, 14 Oct 2026): listed as Worker grant drift; the successor migration must add these. LATENT while the Worker is the superuser.",
+      "classification": "known-deferred-adr-0001",
+      "latent": true,
+      "tests": ["tests/qa05/test_db_privileges.py::test_worker_can_update_the_job_columns_it_writes"]
+    },
+    {
+      "id": "F10",
+      "title": "Under its least-privilege bundles the Worker silently claims no jobs",
+      "scopes": [
+        {"check": "worker_least_privilege_run", "bundles": "worker_role+ai_layer_role"}
+      ],
+      "expected": "status=SUCCESS; forecasts=9; error=none",
+      "observed": "status=PENDING; forecasts=0; error=none",
+      "severity": "medium",
+      "dod": "DoD-2",
+      "owner": "El-Farouk Omar (ARCH-05 / WORK-04); grant part: ADR 0001 deferred clean-up",
+      "task": "ADR 0001 R2 (Worker organization context and worker_role jobs policy)",
+      "reason": "Known, deferred by project-lead decision (ADR 0001 R2, 14 Oct 2026). With jobs under fail-closed RLS and no worker_role-scoped policy or per-job context, the claim query sees zero rows, so the job stays PENDING with no error at all (ADR 0001 §6 predicted 'the Worker claims no jobs'). LATENT while the Worker is the superuser, but a blocker for switching runtime logins on.",
+      "classification": "known-deferred-adr-0001",
+      "latent": true,
+      "tests": ["tests/qa05/test_worker_least_privilege.py::test_analysis_job_completes_under_worker_bundles"]
+    }
+  ]
+}
