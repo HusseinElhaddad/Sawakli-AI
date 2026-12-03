@@ -6,9 +6,10 @@ import io
 from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from sawakli.api.deps import apply_org_scope
@@ -70,7 +71,7 @@ def get_kpi_totals(
     date_to: dt.date,
 ) -> KpiTotals:
     """SUM daily_metrics for the organization. An empty range gives zeros."""
-    stmt = apply_org_scope(
+    base = (
         select(
             func.coalesce(func.sum(DailyMetric.spend), 0),
             func.coalesce(func.sum(DailyMetric.revenue), 0),
@@ -79,11 +80,12 @@ def get_kpi_totals(
             func.coalesce(func.sum(DailyMetric.conversions), 0),
         )
         .where(DailyMetric.date >= date_from)
-        .where(DailyMetric.date <= date_to),
-        DailyMetric,
-        organization_id,
+        .where(DailyMetric.date <= date_to)
     )
-    spend, revenue, clicks, impressions, conversions = db.execute(stmt).one()
+    stmt = apply_org_scope(cast(Select[Any], base), DailyMetric, organization_id)
+    row: Any = db.execute(stmt).one()
+    spend, revenue, clicks, impressions, conversions = row
+    spend, revenue, clicks, impressions, conversions = row
     return KpiTotals(
         spend=Decimal(spend),
         revenue=Decimal(revenue),
