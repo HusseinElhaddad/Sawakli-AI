@@ -20,6 +20,14 @@ export function useCampaign(orgId: string | undefined, accessToken: string | und
   })
 }
 
+export function useCampaignHistory(orgId: string | undefined, accessToken: string | undefined, campaignId: string, range: { from: string; to: string }) {
+  return useQuery<DailyMetric[]>({
+    queryKey: ['campaign-metrics', orgId, campaignId, range.from, range.to],
+    queryFn: () => getCampaignMetrics(orgId ?? '', campaignId, range, accessToken ?? ''),
+    enabled: !!orgId && !!accessToken && !!campaignId,
+  })
+}
+
 export function useCampaignMetrics(
   orgId: string | undefined,
   accessToken: string | undefined,
