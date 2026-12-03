@@ -124,6 +124,7 @@ def ingest_csv_upload(
 ) -> IngestResult:
     """Persist a parsed CSV upload as an org-scoped, atomic ingest transaction."""
 
+
 @dataclass(frozen=True)
 class IngestResult:
     row_count: int

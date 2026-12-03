@@ -74,7 +74,9 @@ def _verify_connected(env_name: str, url: URL, suffix: str) -> None:
     engine = sa.create_engine(url)
     try:
         with engine.connect() as conn:
-            actual = str(conn.execute(sa.text("SELECT current_database()")).scalar_one())
+            actual = str(
+                conn.execute(sa.text("SELECT current_database()")).scalar_one()
+            )
     finally:
         engine.dispose()
     if actual != url.database or not re.fullmatch(rf"[a-z0-9_]+{suffix}", actual):
@@ -124,10 +126,14 @@ def fresh_db(env_names: list[str]) -> None:
         _require_disposable(name, url, "_test")
     for name, url in urls:
         # DROP/CREATE name only the guarded identifier, from the server's maintenance database.
-        admin = sa.create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+        admin = sa.create_engine(
+            url.set(database="postgres"), isolation_level="AUTOCOMMIT"
+        )
         try:
             with admin.connect() as conn:
-                conn.execute(sa.text(f'DROP DATABASE IF EXISTS "{url.database}" WITH (FORCE)'))
+                conn.execute(
+                    sa.text(f'DROP DATABASE IF EXISTS "{url.database}" WITH (FORCE)')
+                )
                 conn.execute(sa.text(f'CREATE DATABASE "{url.database}"'))
         finally:
             admin.dispose()
@@ -156,7 +162,12 @@ def roundtrip() -> None:
     current = _alembic(url, "current")
     heads = _alembic(url, "heads")
     head_ids = {line.split()[0] for line in heads.splitlines() if line.strip()}
-    if at_head == 0 or again != at_head or not head_ids or not all(h in current for h in head_ids):
+    if (
+        at_head == 0
+        or again != at_head
+        or not head_ids
+        or not all(h in current for h in head_ids)
+    ):
         sys.exit(
             f"FAIL roundtrip: tables {at_head} -> {again}; current={current!r} heads={heads!r}"
         )
@@ -171,4 +182,6 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["roundtrip"]:
         roundtrip()
     else:
-        sys.exit("usage: integration_harness.py {fresh-db ENV_VAR [ENV_VAR ...] | roundtrip}")
+        sys.exit(
+            "usage: integration_harness.py {fresh-db ENV_VAR [ENV_VAR ...] | roundtrip}"
+        )

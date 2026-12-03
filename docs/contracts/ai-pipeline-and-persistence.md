@@ -64,8 +64,9 @@ AI-02's original insufficient-history diagnostic remains unchanged.
 AI-06 implements:
 
 ```python
-def run_pipeline(request: PipelineRequest, *, cancellation: CancellationCheck) -> PipelineOutcome:
-    ...
+def run_pipeline(
+    request: PipelineRequest, *, cancellation: CancellationCheck
+) -> PipelineOutcome: ...
 ```
 
 ARCH-03 specified this callable; AI-06 implements it in ai/pipeline.py. Dependencies use the existing

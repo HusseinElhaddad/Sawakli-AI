@@ -36,7 +36,9 @@ def _is_dataclass(node: ast.ClassDef) -> bool:
 
 
 def _literal_values(node: ast.expr) -> list[str] | None:
-    if not (isinstance(node, ast.Subscript) and ast.unparse(node.value).endswith("Literal")):
+    if not (
+        isinstance(node, ast.Subscript) and ast.unparse(node.value).endswith("Literal")
+    ):
         return None
     elements = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
     return [_member_value(e) for e in elements]
@@ -77,9 +79,12 @@ def _unsupported_features(node: ast.ClassDef, kind: str) -> list[str]:
     for stmt in node.body:
         value = getattr(stmt, "value", None)
         if _target_name(stmt) == "model_config" and not (
-            isinstance(value, ast.Call) and ast.unparse(value.func).split(".")[-1] == "ConfigDict"
+            isinstance(value, ast.Call)
+            and ast.unparse(value.func).split(".")[-1] == "ConfigDict"
         ):
-            found.append(f"model_config not built with ConfigDict(...): {ast.unparse(stmt)[:80]}")
+            found.append(
+                f"model_config not built with ConfigDict(...): {ast.unparse(stmt)[:80]}"
+            )
         if isinstance(value, ast.Call):
             for keyword in value.keywords:
                 if keyword.arg in _RESHAPING_KEYWORDS:
@@ -117,10 +122,16 @@ def _class_info(node: ast.ClassDef) -> dict[str, object] | None:
             continue
         name = stmt.target.id
         annotation = ast.unparse(stmt.annotation)
-        if name == "model_config" or annotation.startswith(("ClassVar", "typing.ClassVar")):
+        if name == "model_config" or annotation.startswith(
+            ("ClassVar", "typing.ClassVar")
+        ):
             continue
         fields[name] = {"annotation": annotation, "has_default": stmt.value is not None}
-    return {"kind": kind, "fields": fields, "unsupported": _unsupported_features(node, kind)}
+    return {
+        "kind": kind,
+        "fields": fields,
+        "unsupported": _unsupported_features(node, kind),
+    }
 
 
 def extract(path: str) -> dict[str, object]:
@@ -139,7 +150,11 @@ def extract(path: str) -> dict[str, object]:
             values = _literal_values(node.value)
             if isinstance(target, ast.Name) and values is not None:
                 aliases[target.id] = values
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value:
+        elif (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.value
+        ):
             values = _literal_values(node.value)
             if values is not None:
                 aliases[node.target.id] = values
