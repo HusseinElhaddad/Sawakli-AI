@@ -14,7 +14,11 @@ from types import ModuleType
 
 from sawakli.ai.anomaly.detector import detect_anomalies
 from sawakli.ai.features import engineer_features
-from tests.fixtures.ai02_benchmark import dataset_digest, evaluate_results, generate_benchmark
+from tests.fixtures.ai02_benchmark import (
+    dataset_digest,
+    evaluate_results,
+    generate_benchmark,
+)
 
 
 def main() -> None:
@@ -22,7 +26,9 @@ def main() -> None:
     parser.add_argument("--base-ref", required=True)
     args = parser.parse_args()
     path = "apps/backend/src/sawakli/ai/anomaly/detector.py"
-    source = subprocess.check_output(["git", "show", f"{args.base_ref}:{path}"], text=True)
+    source = subprocess.check_output(
+        ["git", "show", f"{args.base_ref}:{path}"], text=True
+    )
     original = ModuleType("ai06_original_detector")
     sys.modules[original.__name__] = original
     exec(compile(source, f"{args.base_ref}:{path}", "exec"), original.__dict__)
@@ -45,7 +51,9 @@ def main() -> None:
                     "base_ref": args.base_ref,
                     "seed": seed,
                     "identical_diagnostics": len(current),
-                    "diagnostic_sha256": hashlib.sha256(json.dumps(before).encode()).hexdigest(),
+                    "diagnostic_sha256": hashlib.sha256(
+                        json.dumps(before).encode()
+                    ).hexdigest(),
                     "dataset_sha256": dataset_digest(benchmark),
                     "benchmark": report,
                 }

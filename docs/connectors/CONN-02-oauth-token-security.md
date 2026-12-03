@@ -365,6 +365,7 @@ def store_oauth_token(
     exchanger: TokenExchanger,
 ) -> bool | ConnectorError: ...
 
+
 def refresh_token(
     data_source_id: UUID,
     provider: Provider,
@@ -373,6 +374,7 @@ def refresh_token(
     exchanger: TokenExchanger,
 ) -> datetime | None | ConnectorError: ...
 
+
 def check_connection_status(
     data_source_id: UUID,
     *,
@@ -380,11 +382,14 @@ def check_connection_status(
     last_synced_at: datetime | None = None,
 ) -> ConnectionStatus: ...
 
+
 class PostgresTokenRepository:
     def __init__(self, connection: Connection, encryption_key: bytes) -> None: ...
 
+
 class InMemoryTokenRepository:
     def __init__(self, encryption_key: bytes) -> None: ...
+
 
 def load_encryption_key(env: dict[str, str] | None = None) -> bytes: ...
 def generate_encryption_key() -> str: ...

@@ -39,16 +39,21 @@ def load_committed_seed() -> tuple[MetricRecord, ...]:
         for node in module.body
         if isinstance(node, ast.Assign)
         and any(
-            isinstance(target, ast.Name) and target.id == "_UPGRADE_SQL" for target in node.targets
+            isinstance(target, ast.Name) and target.id == "_UPGRADE_SQL"
+            for target in node.targets
         )
     )
-    values_block = sql.split("INSERT INTO daily_metrics ", 1)[1].split("ON CONFLICT", 1)[0]
+    values_block = sql.split("INSERT INTO daily_metrics ", 1)[1].split(
+        "ON CONFLICT", 1
+    )[0]
     matches = re.findall(
         r"\('([^']+)', '([^']+)', '([^']+)', ([\d.]+), (\d+), (\d+), (\d+), ([\d.]+)\)",
         values_block,
     )
     if len(matches) != 360:
-        raise ValueError("Expected the 360-row Nour seed; inspect changed source format")
+        raise ValueError(
+            "Expected the 360-row Nour seed; inspect changed source format"
+        )
     records = []
     for org, campaign, day, spend, impressions, clicks, conversions, revenue in matches:
         name, platform = CAMPAIGNS[campaign[-1]]
@@ -84,7 +89,9 @@ def main() -> None:
                 "campaigns": {
                     name: {
                         "days": len(rows),
-                        "flagged_days": sum(row.score >= Decimal("0.4") for row in rows),
+                        "flagged_days": sum(
+                            row.score >= Decimal("0.4") for row in rows
+                        ),
                         "maximum_score": str(max(row.score for row in rows)),
                         "latest_score": str(rows[-1].score),
                         "latest_direction": rows[-1].direction,

@@ -45,11 +45,14 @@ def export_source(benchmark: Benchmark, directory: Path) -> None:
         "conversions",
         "revenue",
     )
-    with (directory / "campaign_data.csv").open("w", newline="", encoding="utf-8") as handle:
+    with (directory / "campaign_data.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
         writer.writerows(
-            {field: str(getattr(r, field)) for field in fields} for r in benchmark.records
+            {field: str(getattr(r, field)) for field in fields}
+            for r in benchmark.records
         )
     labels = {
         "benchmark": BENCHMARK_VERSION,
@@ -61,7 +64,9 @@ def export_source(benchmark: Benchmark, directory: Path) -> None:
         "clean_campaign_days": sorted(benchmark.clean_keys),
         "excluded_campaign_days": [],
     }
-    (directory / "labels.json").write_text(json.dumps(labels, default=str, indent=2) + "\n")
+    (directory / "labels.json").write_text(
+        json.dumps(labels, default=str, indent=2) + "\n"
+    )
 
 
 def main() -> int:
@@ -72,7 +77,9 @@ def main() -> int:
     benchmark = generate_benchmark(args.seed)
     if args.export_dir:
         export_source(benchmark, args.export_dir)
-    report = evaluate_results(benchmark, detect_anomalies(engineer_features(benchmark.records)))
+    report = evaluate_results(
+        benchmark, detect_anomalies(engineer_features(benchmark.records))
+    )
     report["runtime"] = {
         "python": platform.python_version(),
         "numpy": numpy.__version__,
