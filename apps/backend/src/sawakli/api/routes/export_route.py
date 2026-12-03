@@ -33,7 +33,5 @@ def export_report(
     return Response(
         content=content.encode("utf-8"),
         media_type="text/csv",
-        headers={
-            "Content-Disposition": f'attachment; filename="report_{date_from}_{date_to}.csv"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="report_{date_from}_{date_to}.csv"'},
     )
