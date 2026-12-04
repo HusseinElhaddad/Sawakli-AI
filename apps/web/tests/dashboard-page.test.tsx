@@ -17,6 +17,11 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/lib/session', () => ({ getSession: vi.fn(), clearSession: vi.fn() }))
 vi.mock('@/lib/auth-redirect', () => ({ redirectToLogin: vi.fn() }))
+vi.mock('@/features/recommendations/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/recommendations/api')>()),
+  getAnomalies: vi.fn().mockResolvedValue({ state: 'ready', refreshing: false, run: null, warnings: [], omissions: [], error_code: null, data: [] }),
+  getRecommendations: vi.fn().mockResolvedValue({ state: 'ready', refreshing: false, run: null, warnings: [], omissions: [], error_code: null, data: [] }),
+}))
 vi.mock('@/services/campaigns.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/campaigns.service')>()),
   getCampaigns: vi.fn(),
@@ -159,10 +164,11 @@ describe('Dashboard page (UI-04)', () => {
     expect(getCampaigns).not.toHaveBeenCalled()
   })
 
-  it('labels the AI panels as sample data', async () => {
+  it('shows the AI panels without presenting sample data as real', async () => {
     renderWithClient(<DashboardPage />)
     await screen.findByTestId('kpi-spend')
-    expect(screen.getAllByText('Sample data')).toHaveLength(2)
-    expect(screen.getByText('Live KPIs, sample AI panels')).toBeInTheDocument()
+    expect(await screen.findByText('No anomalies were found.')).toBeInTheDocument()
+    expect(screen.getByText('No recommendations were found.')).toBeInTheDocument()
+    expect(screen.queryByText('Sample data')).not.toBeInTheDocument()
   })
 })

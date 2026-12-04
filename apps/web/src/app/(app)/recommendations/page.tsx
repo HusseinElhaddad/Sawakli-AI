@@ -1,94 +1,44 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
-import { Lightbulb } from 'lucide-react'
-import { useRecommendations } from '@/hooks/useRecommendations'
-import { getSession } from '@/lib/session'
-import type { Recommendation } from '@/types'
-
-function statusBadge(status: string) {
-  const map: Record<string, { bg: string; color: string; label: string }> = {
-    pending: { bg: 'var(--color-badge-pending-bg)', color: 'var(--color-badge-pending-text)', label: 'Pending' },
-    approved: { bg: 'var(--color-success-light)', color: 'var(--color-success)', label: 'Approved' },
-    rejected: { bg: 'var(--color-error-light)', color: 'var(--color-error)', label: 'Rejected' },
-    marked_done: { bg: 'var(--color-success-light)', color: 'var(--color-success)', label: 'Done' },
-    needs_review: { bg: 'var(--color-warning-light)', color: 'var(--color-warning)', label: 'Review' },
-  }
-  const s = map[status] ?? map.pending
-  return (
-    <span className="badge" style={{ background: s.bg, color: s.color }}>
-      {s.label}
-    </span>
-  )
-}
-
-function riskBadge(risk: string) {
-  const map: Record<string, { bg: string; color: string }> = {
-    high: { bg: 'var(--color-error-light)', color: 'var(--color-error)' },
-    medium: { bg: 'var(--color-warning-light)', color: 'var(--color-warning)' },
-    low: { bg: 'var(--color-success-light)', color: 'var(--color-success)' },
-  }
-  const r = map[risk] ?? map.medium
-  return (
-    <span className="badge" style={{ ...r, textTransform: 'capitalize' }}>
-      {risk}
-    </span>
-  )
-}
+import { ArrowUpRight } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { useRequireSession } from '@/hooks/useSession'
+import type { Session } from '@/lib/session'
+import { AiState } from '@/features/recommendations/AiState'
+import { confidenceLabel, evidenceLines, getRecommendations, PAGE_SIZE } from '@/features/recommendations/api'
 
 export default function RecommendationsPage() {
-  const session = getSession()
-  const { data: recommendations, isLoading } = useRecommendations(session?.organization.id ?? '')
+  const session = useRequireSession()
+  return <RecommendationList key={session?.organization.id ?? 'no-session'} session={session} />
+}
 
-  return (
-    <>
-      <div className="card-header" style={{ marginBottom: 20 }}>
-        <Lightbulb />
-        All Recommendations
-      </div>
+function RecommendationList({ session }: { session: Session | null }) {
+  const [offset, setOffset] = useState(0)
+  const org = session?.organization.id
+  const token = session?.access_token
+  const query = useQuery({ queryKey: ['ai-recommendations', org, offset], queryFn: () => getRecommendations(token ?? '', offset), enabled: !!org && !!token, refetchInterval: (query) => query.state.data?.state === 'processing' || query.state.data?.refreshing ? 15000 : false })
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {isLoading && (
-          <p style={{ padding: '32px 0', textAlign: 'center', fontSize: 13, color: 'var(--color-text-muted)' }}>
-            Loading recommendations...
-          </p>
-        )}
-        {recommendations?.map((r: Recommendation) => (
-          <Link
-            key={r.id}
-            href={`/recommendations/${r.id}`}
-            style={{
-              display: 'block',
-              borderRadius: 'var(--radius-lg)',
-              border: '1px solid var(--color-border)',
-              padding: 24,
-              background: 'var(--color-surface)',
-              boxShadow: 'var(--shadow-sm)',
-              color: 'inherit',
-              transition: 'border-color var(--transition), box-shadow var(--transition)',
-            }}
-          >
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 'var(--font-weight-medium)', color: 'var(--color-text-secondary)' }}>
-                {r.campaign_name}
-                {statusBadge(r.status)}
-              </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="badge" style={{ background: 'var(--color-accent-light)', color: 'var(--color-accent)' }}>
-                  {Math.round(r.confidence_score * 100)}% confidence
-                </span>
-                {riskBadge(r.risk_rating)}
-              </div>
-            </div>
-            <div style={{ fontSize: 15, fontWeight: 'var(--font-weight-bold)', lineHeight: 1.35, letterSpacing: '-0.01em', marginBottom: 8 }}>
-              {r.problem}
-            </div>
-            <div style={{ fontSize: 13, lineHeight: 1.7, color: 'var(--color-text-muted)' }}>
-              {r.suggested_action}
-            </div>
-          </Link>
-        ))}
-      </div>
-    </>
-  )
+  return <section className="insights-page" aria-labelledby="recommendations-title">
+    <header className="insights-page-header"><h2 id="recommendations-title">Recommendations</h2><p>Review suggested actions and the evidence behind them.</p></header>
+    {(!session || query.isPending) && <div className="card insights-state" role="status">Loading recommendations…</div>}
+    {query.isError && <div className="card insights-state" role="alert"><p>Recommendations could not be loaded.</p><button className="btn btn-secondary" onClick={() => void query.refetch()}>Retry</button></div>}
+    {!query.isError && query.data && <>
+      {(query.data.state !== 'ready' || query.data.refreshing || query.data.warnings.includes('insufficient_history') || query.data.omissions.length > 0) && <div className="card insights-state"><AiState envelope={query.data} onRefresh={() => void query.refetch()} /></div>}
+      {query.data.state === 'ready' && <>
+        {query.data.data.length === 0 ? <div className="card insights-state"><p>No recommendations are available on this page.</p></div> : <div className="recommendation-list">{query.data.data.map((r) => {
+          const evidence = evidenceLines(r.evidence)
+          return <article key={r.id} className="card recommendation-card">
+            <div className="recommendation-card-header"><p className="recommendation-context">{r.campaign_name ?? 'Campaign name unavailable'}</p><span className="recommendation-status">{r.status.replace(/_/g, ' ')}</span></div>
+            <h2><Link href={`/recommendations/${r.id}`}>{r.problem}</Link></h2>
+            <p className="recommendation-meta"><span>Confidence: {confidenceLabel(r.confidence_score)}</span><span>Risk: {r.risk_rating ?? 'Unavailable'}</span><span>Severity: {r.severity ?? 'Unavailable'}</span></p>
+            <div className="recommendation-summary"><div><strong>Evidence</strong><p>{evidence[0] ?? 'Evidence is unavailable.'}</p></div><div><strong>Suggested action</strong><p>{r.suggested_action ?? 'Unavailable'}</p></div></div>
+            <Link className="insights-link recommendation-action" href={`/recommendations/${r.id}`}>View details <ArrowUpRight size={16} aria-hidden="true" /></Link>
+          </article>
+        })}</div>}
+        {(offset > 0 || query.data.data.length === PAGE_SIZE) && <nav className="insights-pagination" aria-label="Recommendations pagination"><button className="btn btn-secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>Previous</button><span>Page {Math.floor(offset / PAGE_SIZE) + 1}</span><button className="btn btn-secondary" disabled={query.data.data.length < PAGE_SIZE} onClick={() => setOffset(offset + PAGE_SIZE)}>Next</button></nav>}
+      </>}
+    </>}
+  </section>
 }

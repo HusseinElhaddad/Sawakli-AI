@@ -13,7 +13,6 @@ import {
   User,
 } from 'lucide-react'
 import { getSession } from '@/lib/session'
-import { useRecommendations } from '@/hooks/useRecommendations'
 import styles from './sidebar.module.css'
 
 const subscribe = () => () => {}
@@ -32,10 +31,6 @@ export function Sidebar() {
   const pathname = usePathname()
   const mounted = useSyncExternalStore(subscribe, getTrue, getFalse)
   const session = mounted ? getSession() : null
-
-  const orgId = session?.organization.id ?? ''
-  const { data: recommendations } = useRecommendations(orgId)
-  const pendingCount = recommendations?.filter((r) => r.status === 'pending').length ?? 0
 
   return (
     <aside className={styles.sidebar}>
@@ -61,9 +56,6 @@ export function Sidebar() {
               {isActive && <span className={styles.activeBar} />}
               <item.icon className={styles.navIcon} />
               <span>{item.label}</span>
-              {item.label === 'Recommendations' && mounted && pendingCount > 0 && (
-                <span className={styles.badge}>{pendingCount}</span>
-              )}
             </Link>
           )
         })}
