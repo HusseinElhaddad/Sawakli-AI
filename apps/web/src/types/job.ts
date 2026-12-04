@@ -1,4 +1,4 @@
-export type JobStatus = 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'PARTIAL_SUCCESS'
+export type JobStatus = 'PENDING' | 'RUNNING' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'PARTIAL_SUCCESS' | 'ERROR'
 
 export type JobPriority = 'HIGH' | 'LOW'
 
