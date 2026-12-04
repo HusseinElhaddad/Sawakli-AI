@@ -18,7 +18,7 @@ import pytest
 import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
-from tests.qa05.conftest import OrgWorld, build_org, delete_orgs
+from tests.qa05.conftest import OrgWorld, cancel_inflight_jobs, decidable_card
 
 HASH_CANARY = "$2b$12$QA05canaryHASHqa05canaryHASHqa05canaryHASHqa05cana"
 TOKEN_CANARY = b"QA05-token-ciphertext-canary"
@@ -30,8 +30,9 @@ RANGE = {
 
 
 @pytest.fixture(scope="module")
-def planted(api: TestClient) -> Generator[OrgWorld, None, None]:
-    world = build_org(api, "canary")
+def planted(two_orgs: tuple[OrgWorld, OrgWorld]) -> Generator[OrgWorld, None, None]:
+    """Plant the canaries in the shared organization A; remove exactly what was planted."""
+    world = two_orgs[0]
     from sawakli.db.session import SessionLocal
 
     with SessionLocal() as db:
@@ -56,19 +57,27 @@ def planted(api: TestClient) -> Generator[OrgWorld, None, None]:
             ),
             {"u": other_user, "o": world.org_id},
         )
+        token_row = uuid4()
         db.execute(
             sa.text(
-                "INSERT INTO connector_tokens (data_source_id, provider, "
+                "INSERT INTO connector_tokens (id, data_source_id, provider, "
                 "access_token_encrypted, refresh_token_encrypted) "
-                "VALUES (:s, 'googleads', :t, :t)"
+                "VALUES (:id, :s, 'googleads', :t, :t)"
             ),
-            {"s": world.source_id, "t": TOKEN_CANARY},
+            {"id": token_row, "s": world.source_id, "t": TOKEN_CANARY},
         )
         db.commit()
     try:
         yield world
     finally:
-        delete_orgs([world.org_id], [world.user_id, other_user])
+        cancel_inflight_jobs(world)
+        with SessionLocal() as db:
+            db.execute(sa.text("DELETE FROM connector_tokens WHERE id=:id"), {"id": token_row})
+            db.execute(
+                sa.text("DELETE FROM organization_members WHERE user_id=:u"), {"u": other_user}
+            )
+            db.execute(sa.text("DELETE FROM users WHERE id=:u"), {"u": other_user})
+            db.commit()
 
 
 def _get_routes(world: OrgWorld) -> list[tuple[str, dict[str, str] | None]]:
@@ -127,6 +136,7 @@ def test_no_secret_appears_in_auth_or_write_responses(api: TestClient, planted: 
 
     token_text = TOKEN_CANARY.decode()
     bcrypt_like = re.compile(r"\$2[aby]\$\d\d\$")
+    card, action = decidable_card(planted)
     setup = api.post("/api/connectors/setup", headers=planted.headers)
     responses = {
         "login": api.post("/api/auth/login", json={"email": planted.email, "password": PASSWORD}),
@@ -139,8 +149,8 @@ def test_no_secret_appears_in_auth_or_write_responses(api: TestClient, planted: 
             },
         ),
         "decision": api.post(
-            f"/api/recommendations/{planted.recommendation_ids[0]}/decision",
-            json={"action": "approve"},
+            f"/api/recommendations/{card}/decision",
+            json={"action": action},
             headers=planted.headers,
         ),
     }

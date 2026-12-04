@@ -297,6 +297,41 @@ def build_org(client: TestClient, label: str, *, scale: int = 1, analyse: bool =
     return world
 
 
+def decidable_card(world: OrgWorld) -> tuple[UUID, str]:
+    """A card of `world` that can still take a decision: (pending, approve) or (approved, done).
+
+    The shared two-org fixture is used by several modules, so each picks a card by its current
+    state instead of assuming no other test decided on it.
+    """
+    from sawakli.db.session import SessionLocal
+
+    with SessionLocal() as db:
+        rows = db.execute(
+            sa.text("SELECT id, status FROM recommendations WHERE model_run_id=:r ORDER BY id"),
+            {"r": world.run_id},
+        ).all()
+    for wanted, action in (("pending", "approve"), ("approved", "done")):
+        for card, status in rows:
+            if str(status) == wanted:
+                return UUID(str(card)), action
+    raise AssertionError(f"no decidable card left for {world.label}")
+
+
+def cancel_inflight_jobs(world: OrgWorld) -> None:
+    """Undo a test's own refresh on the shared fixture: cancel this organization's open jobs."""
+    from sawakli.db.session import SessionLocal
+
+    with SessionLocal() as db:
+        db.execute(
+            sa.text(
+                "UPDATE jobs SET status='CANCELLED' WHERE organization_id=:o "
+                "AND status IN ('PENDING', 'RUNNING')"
+            ),
+            {"o": world.org_id},
+        )
+        db.commit()
+
+
 def delete_orgs(org_ids: Iterable[UUID], user_ids: Iterable[UUID]) -> None:
     """Remove only this test's organizations (cascade) and users.
 
@@ -327,7 +362,7 @@ def delete_orgs(org_ids: Iterable[UUID], user_ids: Iterable[UUID]) -> None:
             raise
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="package")
 def api(migrated_database: None) -> Generator[TestClient, None, None]:
     from sawakli.api.main import app
 
@@ -335,9 +370,13 @@ def api(migrated_database: None) -> Generator[TestClient, None, None]:
         yield client
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="package")
 def two_orgs(api: TestClient) -> Generator[tuple[OrgWorld, OrgWorld], None, None]:
-    """Organizations A and B with different data, a finished analysis run and AI outputs."""
+    """Organizations A and B with different data, a finished analysis run and AI outputs.
+
+    Shared by the API isolation, mutation and leak-canary modules (built once per QA-05 run to
+    keep CI time down). Modules that write to it restore what they change (cancel their own
+    refresh job, remove planted rows), and checks compare against the database, not run order."""
     worlds: list[OrgWorld] = []
     try:
         worlds.append(build_org(api, "alpha", scale=1))

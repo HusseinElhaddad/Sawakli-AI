@@ -126,12 +126,22 @@ def reference_outputs(client: Any) -> tuple[int, int, int, int]:
     return result
 
 
-def run_fleet_stress(client: Any, *, high: int, low: int, workers: int = WORKERS) -> dict[str, Any]:
+def run_fleet_stress(
+    client: Any,
+    *,
+    high: int,
+    low: int,
+    workers: int = WORKERS,
+    reference: tuple[int, int, int, int] | None = None,
+) -> dict[str, Any]:
     """Concurrent refresh by `high` orgs + `low` older LOW jobs, drained by `workers` loops.
 
-    Raises AssertionError on any broken invariant; returns timings and counts on success.
+    `reference` is the output counts of one solo-processed run of the standard fleet data; when
+    the caller has none, one is built here. Raises AssertionError on any broken invariant;
+    returns timings and counts on success.
     """
-    reference = reference_outputs(client)
+    if reference is None:
+        reference = reference_outputs(client)
     with (
         fleet(client, high, "high") as highs,
         fleet(client, low, "low") as lows,
@@ -157,7 +167,9 @@ def run_fleet_stress(client: Any, *, high: int, low: int, workers: int = WORKERS
             assert jobs == 1, (world.label, jobs)
             world.job_id = UUID(next(iter(by_org[world.org_id])))
 
-        # Older LOW jobs: if priority were ignored, oldest-first would take them first.
+        # Older LOW jobs: if priority were ignored, oldest-first would take them first. They stay
+        # on the current UTC day: the pipeline's as_of is the job's UTC creation date, so a job
+        # dated yesterday (00:00-01:00 UTC with a plain "1 hour ago") would analyse other data.
         from sawakli.db.session import SessionLocal
 
         for world in lows:
@@ -167,7 +179,8 @@ def run_fleet_stress(client: Any, *, high: int, low: int, workers: int = WORKERS
                     sa.text(
                         "INSERT INTO jobs (id, organization_id, status, priority, created_at, "
                         "job_type) VALUES (:id, :o, 'PENDING', 'LOW', "
-                        "now() - interval '1 hour', 'ANALYSIS')"
+                        "GREATEST((now() AT TIME ZONE 'UTC') - interval '1 hour', "
+                        "date_trunc('day', now() AT TIME ZONE 'UTC')), 'ANALYSIS')"
                     ),
                     {"id": world.job_id, "o": world.org_id},
                 )

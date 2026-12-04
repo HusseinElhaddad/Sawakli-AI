@@ -139,6 +139,9 @@ Removing any of the protections makes the relevant tests fail (§14, guard-remov
   asserts the correct behaviour; a deviation passes only if a registered scope matches exactly and
   the observed text is identical, printing `KNOWN FAIL F<n>`; a fixed deviation fails as **stale**;
   malformed, duplicate or wildcard entries fail.
+  `api` and `two_orgs` are built once per QA-05 run and shared by the isolation, mutation and
+  leak-canary modules; each test undoes its own writes (it cancels its refresh job, picks a
+  still-decidable card with `decidable_card`, and removes the planted canary rows).
 - **Testing:** registry self-tests (14) — PASS.
 
 ### Step 3 — API isolation for every organization-scoped read route
@@ -303,7 +306,10 @@ finding**: INT-01 requires exclusivity, which the grants enforce.
 that the caller did not itself send. Echoing the caller's own input reveals nothing new.
 
 **Determinism:** fixtures use fixed shapes and values relative to "today" in UTC; concurrency
-checks assert invariants (exactly once, one row, ordering bound), not timing.
+checks assert invariants (exactly once, one row, ordering bound), not timing. The pipeline's
+`as_of` is the job's UTC creation date, so the drain scenario's older LOW jobs stay on the current
+UTC day (before this, a run between 00:00 and 01:00 UTC dated them yesterday and failed), and a
+run that crosses 00:00 UTC can still fail its output comparison.
 
 ## 9. Public Interfaces
 
@@ -421,6 +427,9 @@ git diff --check
 | `tests/qa05` alone | PASS — 352 passed; "QA-05 known findings" lists 18 `KNOWN FAIL` scopes (F1–F10); no `UNCHECKED` |
 | Full `tests/qa05` package after the CP1 change, 5 consecutive runs | PASS — 5/5 (352 passed each, 18 KNOWN FAIL lines, no UNCHECKED; 120–137 s per run) |
 | Full backend suite after the CP1 change | PASS — 983 passed, 0 skipped, coverage unchanged (94.25 / 87.08 / 93.88%) |
+| CI-time follow-up (shared fixtures, LOW jobs on the current UTC day): affected guard-removal proofs | PASS — 14 of 15 bite again (isolation 4, mutations 3, canary 1, concurrency 6; the two drain-test proofs re-run after the UTC-day fix); the 15th, `ai_ownership_off`, still passes as noted below; control 352 passed |
+| CI-time follow-up: full `tests/qa05` package, 5 consecutive runs | PASS — 5/5 (352 passed each, 18 KNOWN FAIL lines, no UNCHECKED; 100–121 s per run) |
+| CI-time follow-up: full backend suite (fresh databases, coverage on) | PASS — 983 passed, 0 skipped, coverage unchanged (94.25 / 87.08 / 93.88%) |
 | New concurrency tests (10-org form), 5 consecutive runs before the CP1 change | PASS — 5/5 consecutive runs on the final code (4/4 tests each; drain 58.0–77.3 s); also 5/5 before the review fixes |
 | Guard-removal proofs (below) | PASS — every protection removed made its tests fail, except AI-06's multi-layer ownership check (see note) |
 | `ruff check .`, `ruff format --check .`, `mypy src` (strict) | PASS — ruff: all checks passed; format: 230 files already formatted (plus `scripts/qa05_measure.py`); mypy strict: no issues in 113 source files |
@@ -555,14 +564,16 @@ first independent check of their security behaviour.
   pattern scan and the OpenAPI field scan carry most of the evidence.
 - **Shared database:** the Worker claims any pending job, so QA-05 refuses to drive it when jobs it
   did not create are in flight; run QA-05 on a fresh test database (QA-00 harness `fresh-db`).
-- **CI cost:** QA-05 adds 352 tests to the Backend job. After the CP1 change (CI concurrency test 10 → 3
-  organizations), QA-05's own test time is **226 s locally** (was 285 s), 131 s of it in
-  `test_concurrency.py` (was 202 s). On `main`, CI's Tests step took 246 s against 501.6 s
-  locally (ratio ≈ 0.49), so the estimate is **about +2 minutes per Backend run** (Tests step
-  ≈ 6 min, Backend job ≈ 7 min instead of 5.2 min). Whole-suite wall time on this laptop is too
-  noisy to use directly (871 s before the change, 890 s after it although QA-05 itself got
-  faster: the rest of the suite ran ~80 s slower in that run). The exact figure is on the PR's
-  CI run.
+- **CI cost:** QA-05 adds 352 tests to the Backend job. Measured on CI: the Tests step took
+  246 s on `main` (`1e7b696`) and 461 s on this PR's first head `aa5f326` (+215 s), but QA-05's
+  own testcases were only 119 s of it (75 s in `test_concurrency.py`); the other ~96 s were the
+  unchanged non-QA-05 tests running slower on that runner (238 s → 330 s), i.e. runner variance.
+  To cut QA-05's own time, `api` and `two_orgs` are built once per QA-05 run and shared by the
+  isolation, mutation and leak-canary modules, each test undoing its own writes, and the
+  concurrency module builds one analysed pair of organizations (reference outputs, decision race,
+  foreign-campaign job) instead of four separate analysed fleets: QA-05's local time went from
+  226 s to 140.5 s with the same 352 tests and checks. The CI Tests-step time for the new head
+  is reported in the PR description.
 - **Minor observation:** the final run logged one psycopg `ResourceWarning` (a pooled connection
   garbage-collected while the two-thread Worker drain ran); the source was not isolated. It is not
   a test failure.

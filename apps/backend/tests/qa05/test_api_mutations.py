@@ -18,7 +18,13 @@ import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
 from tests.qa05 import known_findings
-from tests.qa05.conftest import OrgWorld, assert_no_leak, campaign_csv
+from tests.qa05.conftest import (
+    OrgWorld,
+    assert_no_leak,
+    campaign_csv,
+    cancel_inflight_jobs,
+    decidable_card,
+)
 
 
 def count(sql: str, **params: object) -> int:
@@ -84,11 +90,12 @@ def _upload(c: TestClient, me: OrgWorld, other: OrgWorld, foreign: bool) -> http
 
 
 def _decide(c: TestClient, me: OrgWorld, other: OrgWorld, foreign: bool) -> httpx.Response:
-    target = other if foreign else me
+    if foreign:  # any card of the other organization: must be 404 whatever its state
+        card, action = other.recommendation_ids[0], "approve"
+    else:
+        card, action = decidable_card(me)
     return c.post(
-        f"/api/recommendations/{target.recommendation_ids[0]}/decision",
-        json={"action": "approve"},
-        headers=me.headers,
+        f"/api/recommendations/{card}/decision", json={"action": action}, headers=me.headers
     )
 
 
@@ -116,20 +123,22 @@ def test_foreign_write_is_rejected_and_writes_nothing(
 ) -> None:
     me, other = two_orgs
     other_before = footprint(other)
+    try:
+        # Positive control: the same write on the caller's own resource works and leaves a trace.
+        mine_before = footprint(me)
+        own = mutation.call(api, me, other, False)
+        assert own.status_code == mutation.own_status, own.text
+        assert footprint(me)[mutation.own_changes] != mine_before[mutation.own_changes]
+        assert_no_leak(own, other)
+        assert footprint(other) == other_before
 
-    # Positive control: the same write on the caller's own resource works and leaves a trace.
-    mine_before = footprint(me)
-    own = mutation.call(api, me, other, False)
-    assert own.status_code == mutation.own_status, own.text
-    assert footprint(me)[mutation.own_changes] != mine_before[mutation.own_changes]
-    assert_no_leak(own, other)
-    assert footprint(other) == other_before
-
-    if mutation.foreign_status is not None:
-        foreign = mutation.call(api, me, other, True)
-        assert foreign.status_code == mutation.foreign_status, foreign.text
-        assert_no_leak(foreign, other)
-    assert footprint(other) == other_before
+        if mutation.foreign_status is not None:
+            foreign = mutation.call(api, me, other, True)
+            assert foreign.status_code == mutation.foreign_status, foreign.text
+            assert_no_leak(foreign, other)
+        assert footprint(other) == other_before
+    finally:
+        cancel_inflight_jobs(me)  # the shared fixture must not keep this test's refresh job
 
 
 def test_refresh_with_mixed_own_and_foreign_campaigns_creates_no_job(
@@ -165,22 +174,30 @@ def test_decision_is_recorded_in_execution_logs_per_int01(
     approval_reference) as the append-only audit trail written by Backend, and the API-06 card's
     DoD says "Immutable execution_logs record user, recommendation, decision and timestamp"."""
     me, _ = two_orgs
-    target = me.recommendation_ids[-1]
+    target, action = decidable_card(me)
+
+    def audit_rows() -> int:
+        return count(
+            "SELECT count(*) FROM recommendation_audit_log WHERE recommendation_id=:r", r=target
+        )
+
+    def log_rows() -> int:
+        return count(
+            "SELECT count(*) FROM execution_logs WHERE recommendation_id=:r AND user_id=:u "
+            "AND organization_id=:o",
+            r=target,
+            u=me.user_id,
+            o=me.org_id,
+        )
+
+    audit_before, logs_before = audit_rows(), log_rows()
     response = api.post(
-        f"/api/recommendations/{target}/decision", json={"action": "reject"}, headers=me.headers
+        f"/api/recommendations/{target}/decision", json={"action": action}, headers=me.headers
     )
     assert response.status_code == 200, response.text
-    audit = count(
-        "SELECT count(*) FROM recommendation_audit_log WHERE recommendation_id=:r", r=target
-    )
-    assert audit == 1  # positive control: the decision was recorded somewhere
-    logs = count(
-        "SELECT count(*) FROM execution_logs WHERE recommendation_id=:r AND user_id=:u "
-        "AND organization_id=:o",
-        r=target,
-        u=me.user_id,
-        o=me.org_id,
-    )
+    audit = audit_rows() - audit_before
+    assert audit == 1  # positive control: this decision was recorded somewhere
+    logs = log_rows() - logs_before
     known_findings.check(
         {
             "check": "contract",

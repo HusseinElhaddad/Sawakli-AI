@@ -16,6 +16,7 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
+import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
 from tests.qa05.conftest import OrgWorld, assert_no_leak
@@ -102,7 +103,19 @@ def _simulations(r: httpx.Response, me: OrgWorld) -> None:
 
 
 def _job_list(r: httpx.Response, me: OrgWorld) -> None:
-    assert ids(r.json()) == {str(me.job_id)}
+    # Exactly the organization's jobs as the database has them (the shared fixture may also hold
+    # jobs created by other QA-05 modules for this same organization), including the analysed one.
+    from sawakli.db.session import SessionLocal
+
+    with SessionLocal() as db:
+        own = {
+            str(job)
+            for job in db.scalars(
+                sa.text("SELECT id FROM jobs WHERE organization_id=:o"), {"o": me.org_id}
+            )
+        }
+    assert str(me.job_id) in own
+    assert ids(r.json()) == own
     assert {row["organization_id"] for row in r.json()} == {str(me.org_id)}
 
 
