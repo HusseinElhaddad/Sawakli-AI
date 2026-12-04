@@ -8,6 +8,7 @@ export type TimeSeries = {
   name: string
   color: string
   dashed?: boolean
+  connectPoints?: boolean
   points: readonly { date: string; value: number | null }[]
 }
 
@@ -103,7 +104,7 @@ export function TimeSeriesChart({ series, formatValue, metricLabel = 'Value' }: 
           for (const point of points) {
             if (point.value !== null) {
               const coordinate = `${x(point.date)},${y(point.value)}`
-              if (previous && previous.value !== null && addDays(previous.date, 1) === point.date) segments[segments.length - 1] += ` ${coordinate}`
+              if (previous && previous.value !== null && (line.connectPoints || addDays(previous.date, 1) === point.date)) segments[segments.length - 1] += ` ${coordinate}`
               else segments.push(coordinate)
             }
             previous = point

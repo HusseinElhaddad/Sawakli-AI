@@ -33,10 +33,13 @@ export function ForecastComparison({ history, forecasts }: { history: readonly D
     <select id="forecast-metric" value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
       {(Object.keys(labels) as Metric[]).map((name) => <option key={name} value={name}>{labels[name]}</option>)}
     </select></div></div>
-    <p className="campaign-chart-range">Actual values include up to 30 recorded days before the forecast and any during it. Forecasts are estimates.</p>
+    <p className="campaign-chart-range">Actual values are recorded results. Forecast points are estimates for the dates shown; the dashed line connects those points and does not predict the days between them.</p>
     {points.length === 0 ? <p>No {labels[metric]} forecast is available for this campaign.</p> : <>
       {!hasActual && <p>No recorded actual values are available for this forecast period.</p>}
-      <TimeSeriesChart metricLabel={labels[metric]} series={[...(hasActual ? [{ name: 'Actual', color: 'var(--color-accent)', points: actual }] : []), { name: 'Forecast', color: 'var(--color-warning)', dashed: true, points }]} formatValue={format} />
+      <TimeSeriesChart metricLabel={labels[metric]} series={[...(hasActual ? [{ name: 'Actual', color: 'var(--color-accent)', points: actual }] : []), { name: 'Forecast', color: 'var(--color-warning)', dashed: true, connectPoints: true, points }]} formatValue={format} />
+      <div className="forecast-points" aria-label={`${labels[metric]} forecast estimates`}>
+        {points.map((point) => <div className="forecast-point" key={point.date}><span>{formatDate(point.date)}</span><strong>{format(point.value)}</strong><small>Estimated {labels[metric].toLowerCase()}</small></div>)}
+      </div>
       <details className="campaign-values"><summary>View actual and forecast values</summary><div style={{ overflowX: 'auto' }}><table><thead><tr><th scope="col">Date</th><th scope="col">Actual {labels[metric]}</th><th scope="col">Forecast {labels[metric]}</th></tr></thead><tbody>{dates.map((date) => {
         const actualValue = actualByDate.get(date)
         const forecastValue = forecastByDate.get(date)

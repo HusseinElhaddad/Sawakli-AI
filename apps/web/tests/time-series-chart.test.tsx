@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { TimeSeriesChart } from '@/features/dashboard/components/TimeSeriesChart'
 
 describe('TimeSeriesChart', () => {
+  it('connects sparse forecast points only when explicitly requested', () => {
+    const { container } = render(<TimeSeriesChart formatValue={String} series={[{ name: 'Forecast', color: 'blue', dashed: true, connectPoints: true, points: [{ date: '2026-01-08', value: 5 }, { date: '2026-01-15', value: 8 }] }]} />)
+    expect(container.querySelector('polyline')?.getAttribute('points')?.split(' ')).toHaveLength(2)
+  })
   it('labels axes and separates missing days and null values for independent series', () => {
     const { container } = render(<TimeSeriesChart formatValue={(value) => value.toFixed(1)} series={[
       { name: 'Actual', color: 'red', points: [{ date: '2026-01-01', value: 1 }, { date: '2026-01-02', value: 2 }, { date: '2026-01-04', value: 3 }] },

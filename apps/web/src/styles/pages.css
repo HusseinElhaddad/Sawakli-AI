@@ -609,6 +609,14 @@
 .campaign-values { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--color-border-light); }
 .campaign-values summary { width: fit-content; color: var(--color-accent); font-size: 14px; font-weight: 600; cursor: pointer; }
 .campaign-values table { margin-top: 16px; }
+.forecast-points { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 18px; }
+.forecast-point { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--color-border-light); border-radius: 10px; font-variant-numeric: tabular-nums; }
+.forecast-point span, .forecast-point small { color: var(--color-text-secondary); font-size: 12px; }
+.forecast-point strong { color: var(--color-text-primary); font-size: 19px; }
+.campaign-values table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.campaign-values th, .campaign-values td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--color-border-light); white-space: nowrap; }
+.campaign-values th { color: var(--color-text-secondary); font-size: 12px; }
+.campaign-values td { font-size: 13px; }
 .campaign-insight-state h2 { margin-bottom: 12px; }
 .campaign-insight-state p { margin: 0 0 14px; color: var(--color-text-secondary); font-size: 14px; line-height: 1.5; }
 .campaign-insight-state p:last-child { margin-bottom: 0; }
