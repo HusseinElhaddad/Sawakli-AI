@@ -1,8 +1,22 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { TimeSeriesChart } from '@/features/dashboard/components/TimeSeriesChart'
 
 describe('TimeSeriesChart', () => {
+  it('adapts date labels and chart width to the available space', () => {
+    let resize: ResizeObserverCallback | undefined
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: ResizeObserverCallback) { resize = callback }
+      observe() {} disconnect() {}
+    })
+    const { container, unmount } = render(<TimeSeriesChart formatValue={String} series={[{ name: 'Spend', color: 'blue', points: [{ date: '2026-01-01', value: 5 }, { date: '2026-01-31', value: 8 }] }]} />)
+    expect(container.querySelectorAll('.series-axis-text')).toHaveLength(14)
+    act(() => resize?.([{ contentRect: { width: 350 } } as ResizeObserverEntry], {} as ResizeObserver))
+    expect(screen.getByRole('img')).toHaveAttribute('viewBox', '0 0 350 330')
+    expect(container.querySelectorAll('.series-axis-text')).toHaveLength(9)
+    unmount()
+    vi.unstubAllGlobals()
+  })
   it('connects sparse forecast points only when explicitly requested', () => {
     const { container } = render(<TimeSeriesChart formatValue={String} series={[{ name: 'Forecast', color: 'blue', dashed: true, connectPoints: true, points: [{ date: '2026-01-08', value: 5 }, { date: '2026-01-15', value: 8 }] }]} />)
     expect(container.querySelector('polyline')?.getAttribute('points')?.split(' ')).toHaveLength(2)

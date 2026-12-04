@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { ArrowUpRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRequireSession } from '@/hooks/useSession'
 import type { Session } from '@/lib/session'
@@ -33,7 +34,7 @@ function RecommendationList({ session }: { session: Session | null }) {
             <h2><Link href={`/recommendations/${r.id}`}>{r.problem}</Link></h2>
             <p className="recommendation-meta"><span>Confidence: {confidenceLabel(r.confidence_score)}</span><span>Risk: {r.risk_rating ?? 'Unavailable'}</span><span>Severity: {r.severity ?? 'Unavailable'}</span></p>
             <div className="recommendation-summary"><div><strong>Evidence</strong><p>{evidence[0] ?? 'Evidence is unavailable.'}</p></div><div><strong>Suggested action</strong><p>{r.suggested_action ?? 'Unavailable'}</p></div></div>
-            <Link className="insights-link" href={`/recommendations/${r.id}`}>View details</Link>
+            <Link className="insights-link recommendation-action" href={`/recommendations/${r.id}`}>View details <ArrowUpRight size={16} aria-hidden="true" /></Link>
           </article>
         })}</div>}
         {(offset > 0 || query.data.data.length === PAGE_SIZE) && <nav className="insights-pagination" aria-label="Recommendations pagination"><button className="btn btn-secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}>Previous</button><span>Page {Math.floor(offset / PAGE_SIZE) + 1}</span><button className="btn btn-secondary" disabled={query.data.data.length < PAGE_SIZE} onClick={() => setOffset(offset + PAGE_SIZE)}>Next</button></nav>}

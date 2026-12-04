@@ -26,6 +26,7 @@ export function HistoryChart({ rows }: { rows: readonly DailyMetric[] }) {
       {(Object.keys(labels) as Metric[]).map((key) => <option key={key} value={key}>{labels[key]}</option>)}
     </select></div></div>
     <p className="campaign-chart-range">{formatDate(rows[0].date)} – {formatDate(rows[rows.length - 1].date)}</p>
+    {valid.length > 0 && <div className="chart-reading"><span>Latest recorded {labels[metric].toLowerCase()}</span><strong>{display(metric, valid[valid.length - 1][metric])}</strong><small>{formatDate(valid[valid.length - 1].date)}</small></div>}
     {valid.length === 0 ? <p>No {labels[metric]} values are available for this period.</p> :
       <TimeSeriesChart metricLabel={labels[metric]} series={[{ name: labels[metric], color: 'var(--color-accent)', points: rows.map((row) => ({ date: row.date, value: row[metric] })) }]} formatValue={(value) => display(metric, value)} />}
     <details className="campaign-values"><summary>View daily values</summary><div style={{ overflowX: 'auto' }}><table><thead><tr><th scope="col">Date</th><th scope="col">{labels[metric]}</th></tr></thead><tbody>

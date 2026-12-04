@@ -39,7 +39,7 @@ export function CampaignInsights({ orgId, token, campaignId, history }: { orgId:
         {anomalies.data.state !== 'ready' && <button className="btn btn-secondary" onClick={() => void anomalies.refetch()}>Refresh anomaly status</button>}
         {anomalies.data.state === 'ready' && <>
           {anomalies.data.refreshing && <p role="status">Showing the latest completed results while analysis updates.</p>}
-          {anomalies.data.data.length === 0 ? <p>No anomalies were found for this campaign.</p> : <ul>{anomalies.data.data.map((item) => <li key={item.id}>{item.metric_name} was {item.direction === 'above' ? 'above' : 'below'} its expected level. Severity: {item.severity}; detected {item.detected_at.slice(0, 10)} UTC.</li>)}</ul>}
+          {anomalies.data.data.length === 0 ? <p>No anomalies were found for this campaign.</p> : <ul className="campaign-anomalies">{anomalies.data.data.map((item) => <li key={item.id}>{item.metric_name} was {item.direction === 'above' ? 'above' : 'below'} its expected level. Severity: {item.severity}; detected {item.detected_at.slice(0, 10)} UTC.</li>)}</ul>}
           {anomalies.data.data.length > 0 || offset > 0 ? <div className="campaign-pagination"><button className="btn btn-secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>Previous</button><button className="btn btn-secondary" disabled={anomalies.data.data.length < 50} onClick={() => setOffset(offset + 50)}>Next</button></div> : null}
         </>}
       </>}
