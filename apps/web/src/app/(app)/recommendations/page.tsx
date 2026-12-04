@@ -24,14 +24,14 @@ function RecommendationList({ session }: { session: Session | null }) {
     {(!session || query.isPending) && <div className="card insights-state" role="status">Loading recommendations…</div>}
     {query.isError && <div className="card insights-state" role="alert"><p>Recommendations could not be loaded.</p><button className="btn btn-secondary" onClick={() => void query.refetch()}>Retry</button></div>}
     {!query.isError && query.data && <>
-      {(query.data.state !== 'ready' || query.data.refreshing || query.data.warnings.length > 0 || query.data.omissions.length > 0) && <div className="card insights-state"><AiState envelope={query.data} onRefresh={() => void query.refetch()} /></div>}
+      {(query.data.state !== 'ready' || query.data.refreshing || query.data.warnings.includes('insufficient_history') || query.data.omissions.length > 0) && <div className="card insights-state"><AiState envelope={query.data} onRefresh={() => void query.refetch()} /></div>}
       {query.data.state === 'ready' && <>
         {query.data.data.length === 0 ? <div className="card insights-state"><p>No recommendations are available on this page.</p></div> : <div className="recommendation-list">{query.data.data.map((r) => {
           const evidence = evidenceLines(r.evidence)
           return <article key={r.id} className="card recommendation-card">
             <div className="recommendation-card-header"><p className="recommendation-context">{r.campaign_name ?? 'Campaign name unavailable'}</p><span className="recommendation-status">{r.status.replace(/_/g, ' ')}</span></div>
             <h2><Link href={`/recommendations/${r.id}`}>{r.problem}</Link></h2>
-            <p className="recommendation-meta">Confidence: {confidenceLabel(r.confidence_score)} · Risk: {r.risk_rating ?? 'Unavailable'} · Severity: {r.severity ?? 'Unavailable'}</p>
+            <p className="recommendation-meta"><span>Confidence: {confidenceLabel(r.confidence_score)}</span><span>Risk: {r.risk_rating ?? 'Unavailable'}</span><span>Severity: {r.severity ?? 'Unavailable'}</span></p>
             <div className="recommendation-summary"><div><strong>Evidence</strong><p>{evidence[0] ?? 'Evidence is unavailable.'}</p></div><div><strong>Suggested action</strong><p>{r.suggested_action ?? 'Unavailable'}</p></div></div>
             <Link className="insights-link" href={`/recommendations/${r.id}`}>View details</Link>
           </article>

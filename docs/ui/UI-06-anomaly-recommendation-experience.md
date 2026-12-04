@@ -24,6 +24,7 @@ React Query calls API-05 via the authenticated proxy. Dashboard and detail query
 4. **States:** show processing, no-data, failed and refreshing separately, with explicit refresh and network retry. Refresh checks status; it does not start a job. Tests cover sample API envelopes and pagination behavior.
 5. **UI-05 integration:** retain the merged campaign history, forecast and campaign anomaly context; the dashboard links alerts back to the relevant campaign.
 6. **Forecast clarity:** show the available dated estimates alongside the chart; connect forecast points with a dashed line and explain that intervening days are not predictions. Keep the detailed values table accessible.
+7. **Visual refinement:** charts use compact date labels, consistent spacing and a subtle actual-series fill; recommendation cards group confidence, risk and severity for easier scanning.
 
 ## 6. Inputs
 

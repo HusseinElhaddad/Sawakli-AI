@@ -13,8 +13,8 @@ describe('TimeSeriesChart', () => {
       { name: 'Example', color: 'blue', points: [{ date: '2026-01-02', value: null }, { date: '2026-01-03', value: 4 }] },
     ]} />)
     expect(screen.getByRole('img', { name: /Actual and Example/ })).toBeInTheDocument()
-    expect(screen.getByText('1 Jan 2026')).toBeInTheDocument()
-    expect(screen.getByText('4 Jan 2026')).toBeInTheDocument()
+    expect(screen.getByText('1 Jan')).toBeInTheDocument()
+    expect(screen.getByText('4 Jan')).toBeInTheDocument()
     expect(screen.getByText('4.0')).toBeInTheDocument()
     expect(container.querySelectorAll('polyline')).toHaveLength(3)
     expect(container.querySelectorAll('circle')).toHaveLength(4)
@@ -27,7 +27,7 @@ describe('TimeSeriesChart', () => {
       { name: 'Forecast', color: 'blue', points: [{ date: '2026-01-02', value: 9 }] },
     ]} />)
     expect(screen.getByText('Spend')).toBeInTheDocument()
-    expect(screen.getByText('Date')).toBeInTheDocument()
+    expect(screen.getByText('Date (2026)')).toBeInTheDocument()
     const chart = screen.getByRole('img')
     fireEvent.focus(chart)
     expect(screen.getByRole('tooltip')).toHaveTextContent('5.00')
@@ -52,8 +52,8 @@ describe('TimeSeriesChart', () => {
 
   it('distributes date labels over the calendar range even when observations are sparse', () => {
     const { container } = render(<TimeSeriesChart formatValue={String} series={[{ name: 'Spend', color: 'blue', points: [{ date: '2026-01-01', value: 5 }, { date: '2026-01-31', value: 8 }] }]} />)
-    const dateLabels = Array.from(container.querySelectorAll('.series-axis-text')).map((label) => label.textContent).filter((text) => text?.includes('Jan 2026'))
-    expect(dateLabels).toEqual(['1 Jan 2026', '6 Jan 2026', '11 Jan 2026', '16 Jan 2026', '21 Jan 2026', '26 Jan 2026', '31 Jan 2026'])
+    const dateLabels = Array.from(container.querySelectorAll('.series-axis-text')).map((label) => label.textContent).filter((text) => text?.includes('Jan'))
+    expect(dateLabels).toEqual(['1 Jan', '5 Jan', '9 Jan', '12 Jan', '16 Jan', '20 Jan', '24 Jan', '27 Jan', '31 Jan'])
     fireEvent.focus(screen.getByRole('img'))
     expect(screen.getByRole('tooltip').closest('.series-plot')).toBeInTheDocument()
   })

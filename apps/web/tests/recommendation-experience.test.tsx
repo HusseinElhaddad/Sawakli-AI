@@ -42,7 +42,9 @@ describe('API-05 recommendation experience', () => {
     expect(await screen.findByText('Cost increased')).toBeInTheDocument()
     expect(screen.getByText('Cost rose')).toBeInTheDocument()
     expect(screen.getByText('Review budget')).toBeInTheDocument()
-    expect(screen.getByText(/Confidence: 82%.*Risk: medium.*Severity: 3/)).toBeInTheDocument()
+    expect(screen.getByText('Confidence: 82%')).toBeInTheDocument()
+    expect(screen.getByText('Risk: medium')).toBeInTheDocument()
+    expect(screen.getByText('Severity: 3')).toBeInTheDocument()
   })
   it('does not suggest an unavailable button for starting analysis', async () => {
     vi.mocked(apiRequest).mockResolvedValue({ ...envelope, state: 'no_data', data: [] })

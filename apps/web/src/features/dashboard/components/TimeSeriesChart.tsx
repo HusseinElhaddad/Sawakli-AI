@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { addDays } from '../aggregate'
 import { formatDate } from '../format'
 
@@ -14,6 +14,7 @@ export type TimeSeries = {
 
 /** Displays normalized daily values without defining an API response shape. */
 export function TimeSeriesChart({ series, formatValue, metricLabel = 'Value' }: { series: readonly TimeSeries[]; formatValue: (value: number) => string; metricLabel?: string }) {
+  const gradientId = useId().replace(/:/g, '')
   const [activeDate, setActiveDate] = useState<string | null>(null)
   const [inspection, setInspection] = useState({ width: 800, visibleLeft: 0, visibleRight: 800, pointerY: 165 })
   const dates = [...new Set(series.flatMap((line) => line.points.map((point) => point.date)))].sort()
@@ -30,7 +31,7 @@ export function TimeSeriesChart({ series, formatValue, metricLabel = 'Value' }: 
   const y = (value: number) => 280 - 230 * (value - chartMin) / (chartMax - chartMin)
   const selected = activeDate && dates.includes(activeDate) ? activeDate : null
   const dayCount = Math.round((end - start) / 86400000)
-  const tickCount = Math.min(7, dayCount + 1)
+  const tickCount = Math.min(9, dayCount + 1)
   const ticks = Array.from({ length: tickCount }, (_, index) => new Date(start + (tickCount === 1 ? 0 : Math.round(index * dayCount / (tickCount - 1))) * 86400000).toISOString().slice(0, 10))
   const chooseDate = (clientX: number, clientY: number, svg: SVGSVGElement) => {
     const bounds = svg.getBoundingClientRect()
@@ -89,13 +90,14 @@ export function TimeSeriesChart({ series, formatValue, metricLabel = 'Value' }: 
           const index = selected ? dates.indexOf(selected) : 0
           setActiveDate(dates[Math.max(0, Math.min(dates.length - 1, index + (event.key === 'ArrowRight' ? 1 : -1)))])
         }}>
+        <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.16" /><stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0.01" /></linearGradient></defs>
         <text x="110" y="24" className="series-axis-title">{metricLabel}</text>
         {[0, 1, 2, 3, 4].map((index) => {
           const value = chartMin + (chartMax - chartMin) * index / 4
           return <g key={index}><line x1="110" x2="770" y1={y(value)} y2={y(value)} className="series-grid" /><text x="96" y={y(value)} textAnchor="end" dominantBaseline="middle" className="series-axis-text">{formatValue(value)}</text></g>
         })}
-        {ticks.map((date, index) => <text key={date} x={x(date)} y="304" textAnchor={index === 0 ? 'start' : index === ticks.length - 1 ? 'end' : 'middle'} className="series-axis-text">{formatDate(date)}</text>)}
-        <text x="440" y="326" textAnchor="middle" className="series-axis-title">Date</text>
+        {ticks.map((date, index) => <text key={date} x={x(date)} y="304" textAnchor={index === 0 ? 'start' : index === ticks.length - 1 ? 'end' : 'middle'} className="series-axis-text">{new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))}</text>)}
+        <text x="440" y="326" textAnchor="middle" className="series-axis-title">Date ({dates[0].slice(0, 4)}{dates[0].slice(0, 4) !== dates[dates.length - 1].slice(0, 4) ? `–${dates[dates.length - 1].slice(0, 4)}` : ''})</text>
         {selected && <line x1={x(selected)} x2={x(selected)} y1="50" y2="280" className="series-crosshair" />}
         {series.map((line) => {
           const segments: string[] = []
@@ -110,6 +112,7 @@ export function TimeSeriesChart({ series, formatValue, metricLabel = 'Value' }: 
             previous = point
           }
           return <g key={line.name}>
+            {!line.dashed && segments.filter((segment) => segment.includes(' ')).map((segment, index) => { const coordinates = segment.split(' '); const firstX = coordinates[0].split(',')[0]; const lastX = coordinates[coordinates.length - 1].split(',')[0]; return <polygon key={`area-${index}`} points={`${firstX},280 ${segment} ${lastX},280`} fill={`url(#${gradientId})`} /> })}
             {segments.map((points, index) => <polyline key={index} points={points} fill="none" stroke={line.color} strokeWidth="3" strokeDasharray={line.dashed ? '8 5' : undefined} strokeLinecap="round" strokeLinejoin="round" />)}
             {points.map((point, index) => {
               if (point.value === null) return null
@@ -123,6 +126,6 @@ export function TimeSeriesChart({ series, formatValue, metricLabel = 'Value' }: 
         })}
       </svg>
     </div>
-    <p className="series-hint">Hover over the chart or use the arrow keys to inspect values. Gaps indicate missing data.</p>
+    <p className="series-hint"><span className="series-scroll-hint">Scroll the chart horizontally to see the full date range. </span>Hover over the chart or use the arrow keys to inspect values. Gaps indicate missing data.</p>
   </div>
 }

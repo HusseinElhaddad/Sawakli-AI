@@ -573,7 +573,8 @@
 .campaign-facts dd { margin: 2px 0 0; font-size: 13px; font-weight: var(--font-weight-semibold); }
 
 /* Campaign detail: a quieter hierarchy around the performance chart. */
-.campaign-detail { display: grid; gap: 20px; padding-bottom: 32px; }
+.campaign-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-bottom: 32px; min-width: 0; }
+.campaign-detail > *, .campaign-chart-card, .series-chart { min-width: 0; }
 .campaign-detail .breadcrumb { margin: 0; }
 .campaign-overview, .campaign-chart-card, .campaign-insight-state { padding: 24px; }
 .campaign-overview .campaign-heading { gap: 10px; margin-bottom: 24px; }
@@ -583,7 +584,8 @@
 .campaign-overview .campaign-facts dd { margin-top: 7px; font-size: 15px; overflow-wrap: anywhere; }
 .campaign-overview-note { margin: 16px 0 0; color: var(--color-text-secondary); font-size: 14px; }
 .campaign-overview-note a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
-.campaign-section-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.campaign-section-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.campaign-section-header > div:first-child { flex: 1 1 220px; }
 .campaign-section-header h2, .campaign-insight-state h2 { margin: 0; color: var(--color-text-primary); font-size: 18px; line-height: 1.3; }
 .campaign-section-header p { margin: 5px 0 0; color: var(--color-text-secondary); font-size: 14px; }
 .campaign-metric-control { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
@@ -594,9 +596,9 @@
 .series-legend { display: flex; flex-wrap: wrap; gap: 18px; color: var(--color-text-secondary); font-size: 13px; font-weight: 600; }
 .series-legend span, .series-tooltip span { display: inline-flex; align-items: center; gap: 8px; }
 .series-legend i { display: inline-block; width: 20px; height: 0; border-top-width: 3px; }
-.series-plot { position: relative; margin-top: 8px; }
-.series-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
-.series-grid { stroke: var(--color-border); stroke-width: 1; }
+.series-plot { position: relative; margin-top: 12px; overflow-x: auto; }
+.series-plot svg { display: block; width: 100%; min-width: 800px; height: auto; overflow: visible; }
+.series-grid { stroke: var(--color-border); stroke-width: 1; stroke-dasharray: 3 5; }
 .series-axis-text { fill: var(--color-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
 .series-axis-title { fill: var(--color-text-secondary); font-size: 12px; font-weight: 600; }
 .series-crosshair { stroke: var(--color-text-muted); stroke-dasharray: 4 4; stroke-width: 1; }
@@ -606,6 +608,8 @@
 .series-tooltip div + div { margin-top: 5px; }
 .series-tooltip i { width: 8px; height: 8px; border-radius: 50%; }
 .series-hint { margin: 6px 0 0; color: var(--color-text-secondary); font-size: 13px; }
+.series-scroll-hint { display: none; }
+@media (max-width: 1100px) { .series-scroll-hint { display: inline; } }
 .campaign-values { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--color-border-light); }
 .campaign-values summary { width: fit-content; color: var(--color-accent); font-size: 14px; font-weight: 600; cursor: pointer; }
 .campaign-values table { margin-top: 16px; }
@@ -653,6 +657,14 @@
 .insights-back svg { width: 16px; height: 16px; }
 .insights-empty { margin: 0; padding: 18px 0 4px; border-top: 1px solid var(--color-border-light); color: var(--color-text-secondary); font-size: 14px; }
 .recommendation-list { display: grid; gap: 16px; }
+.recommendation-card { border: 1px solid var(--color-border-light); border-radius: 14px; }
+.recommendation-card h2 { font-size: 19px; letter-spacing: -0.015em; }
+.recommendation-card .insights-link { display: inline-flex; align-items: center; min-height: 40px; }
+.recommendation-context { color: var(--color-accent); }
+.recommendation-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.recommendation-meta span { padding: 5px 10px; border-radius: 6px; background: var(--color-surface-raised); }
+.recommendation-summary { gap: 28px; }
+.recommendation-summary strong, .recommendation-detail-section h3 { font-weight: 700; }
 .recommendation-card-header { align-items: center; }
 .recommendation-context { margin: 0; color: var(--color-text-secondary); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .recommendation-card h2, .recommendation-detail-card > h3 { margin: 12px 0 8px; color: var(--color-text-primary); font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; }
@@ -668,13 +680,18 @@
 .recommendation-footnote { margin: 22px 0 0; color: var(--color-text-secondary); font-size: 13px; }
 .insights-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; color: var(--color-text-secondary); font-size: 13px; }
 .insights-pagination .btn { min-height: 40px; }
+.recommendation-card h2 { font-size: 19px; letter-spacing: -0.015em; }
+.recommendation-context { color: var(--color-accent); }
+.campaign-overview { border-radius: 14px; }
+.campaign-overview .campaign-facts dd { font-variant-numeric: tabular-nums; }
+.campaign-chart-card { border-radius: 14px; }
 @media (max-width: 640px) {
   .campaign-overview, .campaign-chart-card, .campaign-insight-state { padding: 18px; }
   .campaign-overview .campaign-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .campaign-section-header { flex-direction: column; }
   .campaign-metric-control { width: 100%; justify-content: space-between; }
   .series-plot { overflow-x: auto; }
-  .series-plot svg { min-width: 520px; }
+  .series-plot svg { min-width: 800px; }
   .insights-panel, .recommendation-card, .insights-state { padding: 18px; }
   .recommendation-summary { grid-template-columns: 1fr; gap: 16px; }
 }
