@@ -188,7 +188,7 @@ All steps below are **Implemented**. Results are recorded in Section 14.
   `contract-stale`, `loose-typing`), a reason, an owning task and an owner. A validator accepts a
   finding only if exactly one entry matches it. An entry that matches nothing (stale), matches two
   findings (ambiguous), duplicates another, lacks a field, or tries to excuse a fail-closed finding
-  such as `model_not_found` fails the run. The 9 entries and their owners are listed in Section 8.4.
+  such as `model_not_found` fails the run. The entries and their owners are listed in Section 8.4.
 - **Testing:** PASS — real code accepted with 1/4/4 entries; allowlist negative cases fail as
   required (Section 14).
 
@@ -421,25 +421,22 @@ missing or unknown `kind`, `validator` or `mismatch`, or an empty `entity`, `mod
 carry their own exact keys, so each accepted entry corresponds to exactly one finding. Remove an
 entry in the same pull request that fixes it.
 
-Entries on `main` at `622ed92` (9 total: breaking-mismatch 1, contract-stale 4, loose-typing 4).
-Owners come from the Notion task export of 14 Oct 2026 and `git log` of the affected files:
+Entries on `main` after the INT-01 v1.2 follow-up (5 total: breaking-mismatch 1, contract-stale 0,
+loose-typing 4). Owners come from the Notion task export of 14 Oct 2026 and `git log` of the
+affected files:
 
 | Kind | Validator | Item | Finding | Owner (task) |
 |---|---|---|---|---|
 | breaking-mismatch | ai | `ForecastRecord.value` | `Decimal \| None` (None for `insufficient_history`, `ai/forecasting/engine.py:45`) vs `forecasts.value NUMERIC NOT NULL` (`0004_ai_layer_tables.py:76`) | Hussein Elhaddad (AI-06); Abdulrahman Ehab (AI-03) |
-| contract-stale | db | `job_status_enum` | `ERROR` added by `0011_jobs_retry_timeout_error.py:22`, absent from `canonical.json` | El-Farouk Omar (WORK-02); Mohamed Hassan (INT-01 contract); Abdulrahman Ehab (UI type) |
-| contract-stale | backend | `JobStatus` | `ERROR` in `shared/enums.py`, absent from `canonical.json` | as above |
-| contract-stale | backend | `JobStatusResponse.status` | can return `ERROR` | as above |
-| contract-stale | backend | `AnalysisRefreshResponse.status` | typed `JobStatus`, includes `ERROR` | as above |
 | loose-typing | backend | `ConnectorSetupResponse.provider` | `str` vs `provider_enum` | Ahmed Ibrahem (API-03) |
 | loose-typing | backend | `ConnectorSetupResponse.status` | `str` vs `data_source_status_enum` | Ahmed Ibrahem (API-03) |
 | loose-typing | backend | `ConnectorSetupResponse.sync_status` | `str \| None` vs `sync_status_enum` | Ahmed Ibrahem (API-03) |
 | loose-typing | backend | `CsvUploadResponse.sync_status` | `str` vs `sync_status_enum` | Ahmed Ibrahem (API-03) |
 
-Consequence of the `contract-stale` entries: the UI type `JobStatus` (`apps/web/src/types/job.ts:1`,
-owner Abdulrahman Ehab) also lacks `ERROR`. The UI validator passes only because `canonical.json`
-lacks it too. Updating `canonical.json` will turn the UI validator red until the UI type is
-updated, so both changes belong in one reviewed contract pull request.
+The four `contract-stale` entries for job status `ERROR` (migration `0011`, `JobStatus`,
+`JobStatusResponse.status`, `AnalysisRefreshResponse.status`) were removed when INT-01 v1.2
+ledger #21 made `ERROR` a canonical internal, transient job status: `canonical.json` and the UI
+type `JobStatus` (`apps/web/src/types/job.ts`) gained `ERROR` in the same pull request.
 
 ### 8.5 Negative tests
 
@@ -745,9 +742,6 @@ bash .github/scripts/check-documentation-governance.sh origin/main HEAD
 
 ## 16. Follow-Up Tasks
 
-- INT-01 contract update — Mohamed Hassan with El-Farouk Omar and Abdulrahman Ehab — add `ERROR`
-  to `job_status_enum` in `canonical.json` and the UI `JobStatus` type in one pull request, then
-  remove the four `contract-stale` entries.
 - AI-06 — Hussein Elhaddad — decide how `ForecastRecord` rows with `value = None` are persisted
   (skip, map, or contract change), then remove the `breaking-mismatch` entry.
 - AI-06 / ARCH-03 — Hussein Elhaddad — map AI-06's persisted anomalies output into the AI validator

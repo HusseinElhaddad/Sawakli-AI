@@ -9,7 +9,7 @@
     "sync_status_enum": ["pending", "running", "success", "failed"],
     "platform_enum": ["meta", "google"],
     "campaign_status_enum": ["active", "paused", "removed", "unknown"],
-    "job_status_enum": ["PENDING", "RUNNING", "SUCCESS", "FAILED", "CANCELLED", "PARTIAL_SUCCESS"],
+    "job_status_enum": ["PENDING", "RUNNING", "SUCCESS", "FAILED", "CANCELLED", "PARTIAL_SUCCESS", "ERROR"],
     "job_priority_enum": ["HIGH", "LOW"],
     "anomaly_severity_enum": ["low", "medium", "high"],
     "anomaly_direction_enum": ["above", "below"],

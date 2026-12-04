@@ -13,54 +13,6 @@
       "owner": "Hussein Elhaddad (AI-06); Abdulrahman Ehab (AI-03)"
     },
     {
-      "validator": "db",
-      "entity": "enum:job_status_enum",
-      "model": "migrations",
-      "field": "*",
-      "kind": "contract-stale",
-      "mismatch": "enum_value_extra",
-      "value": "ERROR",
-      "reason": "Migration 0011_jobs_retry_timeout_error.py:22 runs ALTER TYPE job_status_enum ADD VALUE 'ERROR'; canonical.json was never updated. Same root cause as the backend JobStatus ERROR entries. Code is ahead of canonical.json; INT-01 decision pending with El-Farouk Omar.",
-      "task": "WORK-02 origin; canonical update via INT-01 contract owner",
-      "owner": "El-Farouk Omar (WORK-02); Mohamed Hassan (INT-01 contract); Abdulrahman Ehab (UI type)"
-    },
-    {
-      "validator": "backend",
-      "entity": "enum:job_status_enum",
-      "model": "JobStatus",
-      "field": "*",
-      "kind": "contract-stale",
-      "mismatch": "enum_value_extra",
-      "value": "ERROR",
-      "reason": "Migration 0011_jobs_retry_timeout_error.py:22 added 'ERROR' to job_status_enum and shared/enums.py has it, but canonical.json was never updated (also missing from apps/web/src/types/job.ts JobStatus). canonical.json is stale; contract update needs owner approval. Code is ahead of canonical.json; INT-01 decision pending with El-Farouk Omar.",
-      "task": "WORK-02 origin; canonical update via INT-01 contract owner",
-      "owner": "El-Farouk Omar (WORK-02); Mohamed Hassan (INT-01 contract); Abdulrahman Ehab (UI type)"
-    },
-    {
-      "validator": "backend",
-      "entity": "jobs",
-      "model": "JobStatusResponse",
-      "field": "status",
-      "kind": "contract-stale",
-      "mismatch": "enum_value_extra",
-      "value": "ERROR",
-      "reason": "Same root cause as enum:job_status_enum ERROR: the API can return status ERROR, which canonical.json does not list. Code is ahead of canonical.json; INT-01 decision pending with El-Farouk Omar.",
-      "task": "WORK-02 origin; canonical update via INT-01 contract owner",
-      "owner": "El-Farouk Omar (WORK-02); Mohamed Hassan (INT-01 contract); Abdulrahman Ehab (UI type)"
-    },
-    {
-      "validator": "backend",
-      "entity": "jobs",
-      "model": "AnalysisRefreshResponse",
-      "field": "status",
-      "kind": "contract-stale",
-      "mismatch": "enum_value_extra",
-      "value": "ERROR",
-      "reason": "Same root cause as enum:job_status_enum ERROR (the field is typed JobStatus). Code is ahead of canonical.json; INT-01 decision pending with El-Farouk Omar.",
-      "task": "WORK-02 origin; canonical update via INT-01 contract owner",
-      "owner": "El-Farouk Omar (WORK-02); Mohamed Hassan (INT-01 contract); Abdulrahman Ehab (UI type)"
-    },
-    {
       "validator": "backend",
       "entity": "data_sources",
       "model": "ConnectorSetupResponse",

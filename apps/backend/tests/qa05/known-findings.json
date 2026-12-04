@@ -36,23 +36,6 @@
       "tests": ["tests/qa05/test_db_rls.py::test_org_owned_table_has_rls_and_a_policy"]
     },
     {
-      "id": "F3",
-      "title": "Decisions are audited only in recommendation_audit_log, never in execution_logs (CP0 O-3)",
-      "scopes": [
-        {"check": "contract", "route": "POST /api/recommendations/{recommendation_id}/decision", "table": "execution_logs"}
-      ],
-      "expected": "one execution_logs row per decision (INT-01 v1.1 §1.1; API-06 card DoD)",
-      "observed": "execution_logs rows=0; recommendation_audit_log rows=1",
-      "severity": "medium",
-      "dod": "DoD-2",
-      "owner": "Ahmed Ibrahem",
-      "task": "API-06 (PR #44); INT-01 v1.2 update owned by Mohamed Hassan",
-      "reason": "Contract drift, not a security hole: the decision IS recorded immutably, but in a new table that INT-01 v1.1 does not define, while the INT-01 table and the card DoD name execution_logs. Nothing in src/ writes execution_logs. Resolve by either writing execution_logs as specified or recording recommendation_audit_log as the decision audit trail in INT-01 v1.2.",
-      "classification": "contract-drift",
-      "latent": false,
-      "tests": ["tests/qa05/test_api_mutations.py::test_decision_is_recorded_in_execution_logs_per_int01"]
-    },
-    {
       "id": "F4",
       "title": "worker_role cannot INSERT into jobs, but the Worker creates SYNC jobs",
       "scopes": [

@@ -6,8 +6,8 @@ A real statement is executed for every bundle x table x operation; "denied" mean
 answered 42501 "permission denied". Statements run inside a transaction that is rolled back.
 
 Expected access (EXPECTED) comes from INT-01 v1.1 section 3 (ownership and access matrix) and
-ADR 0001 section 5 (per-process bundle view), applying least privilege. Tables added after
-INT-01 v1.1 are marked "pending INT-01 v1.2" and derive their expectation from the owning task.
+ADR 0001 section 5 (per-process bundle view), applying least privilege. recommendation_audit_log,
+added after INT-01 v1.1, follows INT-01 v1.2 (ledger #17) and its owning task API-06.
 
 The app still connects as the superuser (ADR 0001), so these results describe what the grants
 would enforce once runtime logins exist; they do not describe production enforcement today.
@@ -56,10 +56,10 @@ EXPECTED: dict[str, dict[str, frozenset[str]]] = {
     "connector_tokens": {"connector_role": ALL},
     # INT-01 §3: Data Layer owner; reads internal to Data; AI and UI explicitly forbidden.
     "raw_api_responses": {"data_layer_role": ALL},
-    # INT-01 §1.1: Backend-written append-only audit trail.
+    # INT-01 §1.1: Backend-written, append-only; v1.2 reserves it for executed ad actions (FUT-03).
     "execution_logs": {"backend_role": frozenset({"SELECT", "INSERT"})},
-    # Pending INT-01 v1.2 (table added by API-06 migration 0015): Backend writes decisions
-    # (API-06 DoD) and reads them; append-only, so no UPDATE/DELETE for anyone.
+    # INT-01 v1.2 ledger #17: the official decision record (API-06 migration 0015). Backend
+    # writes decisions and reads them; append-only, so no UPDATE/DELETE for anyone.
     "recommendation_audit_log": {"backend_role": frozenset({"SELECT", "INSERT"})},
     # INT-01 §1.1/§2.3: Backend creates jobs; the Worker reads them, and its own cron inserts
     # recurring jobs ("Worker's own cron, row insert into jobs"). ADR 0001 §5: Worker updates

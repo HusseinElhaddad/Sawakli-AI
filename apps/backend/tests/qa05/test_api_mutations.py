@@ -17,7 +17,6 @@ import pytest
 import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
-from tests.qa05 import known_findings
 from tests.qa05.conftest import (
     OrgWorld,
     assert_no_leak,
@@ -167,46 +166,34 @@ def test_refresh_with_mixed_own_and_foreign_campaigns_creates_no_job(
         )
 
 
-def test_decision_is_recorded_in_execution_logs_per_int01(
+def test_decision_is_recorded_in_audit_log_not_execution_logs(
     api: TestClient, two_orgs: tuple[OrgWorld, OrgWorld]
 ) -> None:
-    """Contract check. INT-01 v1.1 §1.1 defines execution_logs (user, recommendation, action,
-    approval_reference) as the append-only audit trail written by Backend, and the API-06 card's
-    DoD says "Immutable execution_logs record user, recommendation, decision and timestamp"."""
+    """Contract check. INT-01 v1.2 ledger #17: recommendation_audit_log is the official decision
+    record; execution_logs is reserved for executed ad actions (FUT-03), so a decision writes
+    no execution_logs row."""
     me, _ = two_orgs
     target, action = decidable_card(me)
 
     def audit_rows() -> int:
         return count(
-            "SELECT count(*) FROM recommendation_audit_log WHERE recommendation_id=:r", r=target
-        )
-
-    def log_rows() -> int:
-        return count(
-            "SELECT count(*) FROM execution_logs WHERE recommendation_id=:r AND user_id=:u "
-            "AND organization_id=:o",
+            "SELECT count(*) FROM recommendation_audit_log WHERE recommendation_id=:r "
+            "AND user_id=:u AND organization_id=:o",
             r=target,
             u=me.user_id,
             o=me.org_id,
         )
+
+    def log_rows() -> int:  # whole organization: a row without recommendation_id still counts
+        return count("SELECT count(*) FROM execution_logs WHERE organization_id=:o", o=me.org_id)
 
     audit_before, logs_before = audit_rows(), log_rows()
     response = api.post(
         f"/api/recommendations/{target}/decision", json={"action": action}, headers=me.headers
     )
     assert response.status_code == 200, response.text
-    audit = audit_rows() - audit_before
-    assert audit == 1  # positive control: this decision was recorded somewhere
-    logs = log_rows() - logs_before
-    known_findings.check(
-        {
-            "check": "contract",
-            "route": "POST /api/recommendations/{recommendation_id}/decision",
-            "table": "execution_logs",
-        },
-        correct=logs == 1,
-        observed=f"execution_logs rows={logs}; recommendation_audit_log rows={audit}",
-    )
+    assert audit_rows() - audit_before == 1
+    assert log_rows() - logs_before == 0
 
 
 def test_setup_ignores_a_foreign_organization_in_the_body(

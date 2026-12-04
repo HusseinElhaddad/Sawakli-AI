@@ -108,7 +108,7 @@ Removing any of the protections makes the relevant tests fail (§14, guard-remov
 | Acceptance Criterion (card DoD) | Implementation Step(s) | Verification Evidence / Status |
 |---|---|---|
 | DoD-1 Cross-org reads are blocked | 2, 3, 4, 6 | **API: PASS** — 24 read-route, 6 write, 64 authentication and 3 route-guard tests, both directions, no leaks. **Database (RLS): FAIL (F2)** — RLS isolates all 14 `0007` tables (PASS) but the API-06 audit table has none. See §14 |
-| DoD-2 Secret tables are inaccessible to unauthorized layers | 5, 6, 7 | **FAIL (F1, F3, F4, F5, F6, F7, F8, F9, F10)** — `connector_tokens` exclusive to Connector (PASS); no secret in any response (PASS); grant deviations and the Worker least-privilege run recorded as findings. All but F3 are **latent** |
+| DoD-2 Secret tables are inaccessible to unauthorized layers | 5, 6, 7 | **FAIL (F1, F4, F5, F6, F7, F8, F9, F10)** — `connector_tokens` exclusive to Connector (PASS); no secret in any response (PASS); grant deviations and the Worker least-privilege run recorded as findings. All are **latent**. F3 was settled by INT-01 v1.2 ledger #17 |
 | DoD-3 Retry/dedup concurrency tests pass | 8 | **PASS** — new concurrency tests 5/5 consecutive runs green; existing API-04, WORK-02, WORK-03, WORK-04, API-06, AI-06 tests re-run green |
 | DoD-4 Agreed coverage/performance thresholds are recorded | 9 | **PASS** — the line asks for thresholds to be *recorded*: agreed by Mohamed Hassan on 3 Dec 2026 and measured in §14. Measured values: P2, P3, P5, P6 and C1–C3 meet their thresholds; **P1 does not (F11)**; P4 recorded for Mohamed to set a threshold. |
 | Completion gate: QA-03 evidence | — | **NOT RUN — QA-03 not delivered (El-Farouk Omar)** |
@@ -167,7 +167,9 @@ Removing any of the protections makes the relevant tests fail (§14, guard-remov
   attempt is rejected and a row-count footprint of the other organization (jobs, sources, raw
   responses, campaigns, metrics, audit rows, pending cards, source state) is unchanged. A foreign
   campaign id and a random id get byte-identical `422` messages (no existence oracle).
-- **Testing:** 6 tests — PASS, plus the F3 contract check (KNOWN FAIL F3).
+- **Testing:** 6 tests — PASS, plus the decision-audit contract check: since INT-01 v1.2 ledger #17
+  it asserts one `recommendation_audit_log` row and no `execution_logs` row per decision — PASS
+  (formerly KNOWN FAIL F3).
 
 ### Step 5 — Authentication and the route guard
 
@@ -291,7 +293,7 @@ QA-05 adds no API fields, tables, statuses or contracts.
 | `connector_tokens` | connector S I U D only (INT-01 §1.4: no other layer, any circumstance) | — | PASS for all six bundles |
 | `raw_api_responses` | data_layer S I U D | backend S | F6 (known, deferred) |
 | `execution_logs` | backend S I (append-only, INT-01 §1.1) | backend also U D | F7 (known, deferred) |
-| `recommendation_audit_log` | *Not covered by INT-01 v1.1 — pending v1.2 (Mohamed Hassan).* From API-06 + least privilege: backend S I; RLS like `execution_logs` | nothing granted; no RLS | F1, F2 (new, latent) |
+| `recommendation_audit_log` | INT-01 v1.2 ledger #17: the official decision record. From API-06 + least privilege: backend S I; RLS like `execution_logs` | nothing granted; no RLS | F1, F2 (new, latent) |
 | `jobs` | backend S I U D; worker S I U on `status, model_run_id, claimed_at, retry_count, next_retry_at` (INT-01 §2.3 Worker cron inserts; WORK-02 writes) | worker no I; no U on the last three columns | F4 (new), F9 (known, deferred) |
 | `readonly_role` (all tables) | not an INT-01 layer; no process uses it | S on `users` (incl. `hashed_password`) and `raw_api_responses` | **Observation — latent: unused role; would expose password hashes if ever given a login** |
 
@@ -343,7 +345,7 @@ other contributors interact with: add one line to `ROUTES` in
 - **Runtime caveat:** the API and Worker still connect as the PostgreSQL superuser (ADR 0001), so
   grants and RLS are **not enforced at runtime today**. QA-05 proves what they *would* enforce
   using FU-09 test logins in a disposable database. It makes no production-enforcement claim.
-- **Findings are latent** except F3 (contract drift, real today): F1, F2, F4–F10 have no effect
+- **Findings are latent** (F3, the only non-latent one, was settled by INT-01 v1.2 ledger #17): F1, F2, F4–F10 have no effect
   while the app is the superuser and matter when runtime logins are switched on. F1 is also a new
   instance of the known ARCH-01 gap "no default privileges for new tables".
 - **Secrets:** test passwords are synthetic; restricted logins use random one-use passwords that are
@@ -521,7 +523,7 @@ Raw samples: `qa05-perf-20261203T215436Z.json` (kept outside the repository).
 |---|---|---|---|---|---|---|---|
 | F1 | Medium, latent | DoD-2 | `test_db_privileges.py::test_bundle_table_operation_matches_int01[recommendation_audit_log-backend_role-SELECT/INSERT]` → `denied` | Ahmed Ibrahem | API-06, PR #44 (migration 0015) | New; instance of the known "no default privileges" gap | Successor migration: `GRANT SELECT, INSERT ON recommendation_audit_log TO backend_role` |
 | F2 | Low, latent | DoD-1 | `test_db_rls.py::test_org_owned_table_has_rls_and_a_policy[recommendation_audit_log]` → `rls=off, policies=0` | Ahmed Ibrahem | API-06, PR #44 | New | Enable RLS with an `organization_id` policy |
-| F3 | Medium, **not latent** | DoD-2 | `test_api_mutations.py::test_decision_is_recorded_in_execution_logs_per_int01` → `execution_logs rows=0; recommendation_audit_log rows=1` | Ahmed Ibrahem; INT-01 update: Mohamed Hassan | API-06, PR #44 | Contract drift (CP0 O-3) | Write `execution_logs`, or record `recommendation_audit_log` as the decision audit trail in INT-01 v1.2 |
+| F3 | Settled | DoD-2 | `test_api_mutations.py::test_decision_is_recorded_in_audit_log_not_execution_logs` → PASS (one `recommendation_audit_log` row, no `execution_logs` row) | Ahmed Ibrahem; INT-01 update: Mohamed Hassan | API-06, PR #44 | Contract drift (CP0 O-3) | Settled by INT-01 v1.2 ledger #17, check updated in this PR; entry removed from `known-findings.json` |
 | F4 | Low, latent | DoD-2 | `…matches_int01[jobs-worker_role-INSERT]` → `denied` | ADR 0001 deferred clean-up — owner to be assigned by the project lead (Hussein Elhaddad) | WORK-03, PR #39 | New (post-dates ADR 0001 §8) | Add `INSERT` on `jobs` for `worker_role` |
 | F5 | Low, latent | DoD-2 | backend `UPDATE/DELETE` on `users`, `organizations` → `allowed` | ADR 0001 deferred clean-up — owner to be assigned by the project lead (Hussein Elhaddad) | DATA-01 `0007`; ADR 0001 §8 | Known, deferred by project-lead decision | Reconcile in the successor migration |
 | F6 | Low, latent | DoD-2 | backend `SELECT raw_api_responses` → `allowed` | ADR 0001 deferred clean-up — owner to be assigned by the project lead (Hussein Elhaddad) | DATA-01 `0007`; ADR 0001 §8 | Known, deferred | Revoke |
@@ -584,9 +586,8 @@ first independent check of their security behaviour.
 
 ## 16. Follow-Up Tasks
 
-- `API-06` follow-up — Ahmed Ibrahem — F1, F2 (successor migration) and F3 (decide the audit table).
-- `INT-01 v1.2` — Mohamed Hassan — define `recommendation_audit_log`, the Worker `jobs` INSERT, the
-  ADR 0001 boundary deltas and the purpose of `readonly_role`.
+- `API-06` follow-up — Ahmed Ibrahem — F1, F2 (successor migration).
+- `INT-01 v1.2` — Mohamed Hassan — Done: INT-01 v1.2 published 4 Dec 2026 (ledger #17 audit record; §1 jobs incl. Worker SYNC INSERT, F4 as known deviation; §5.4 ADR 0001 boundary deltas B1–B6; #22 readonly_role; F1/F2 recorded as known deviations).
 - ADR 0001 deferred clean-up (successor grant migration, default privileges) — owner to be assigned by the project lead (Hussein Elhaddad) — F4–F9. History only: ADR 0001 §8 recorded a suggested owner in October 2026; that is not an assignment.
 - `ARCH-05` / R2 — El-Farouk Omar — F10 Worker organization context before runtime logins.
 - `QA-03` — El-Farouk Omar — deliver; then re-evaluate the QA-05 completion gate.
