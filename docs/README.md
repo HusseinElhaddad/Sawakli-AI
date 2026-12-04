@@ -35,6 +35,7 @@ Important technical information must be maintained here, not only in Notion or a
 - [ADR 0001 — Runtime boundaries and database roles](adr/0001-runtime-boundaries-and-database-roles.md)
 - [ARCH-01 runtime boundaries and database roles](architecture/ARCH-01-runtime-boundaries-and-database-roles.md)
 - [QA-00 contract validators and integration harness](testing/QA-00-contract-validators-and-integration-harness.md)
+- [QA-05 security, isolation, reliability and performance suite](testing/QA-05-security-isolation-reliability-performance.md)
 - [CONN-01 connector package and CSV/demo parser](connectors/CONN-01-csv-demo-parser.md)
 - [CONN-02 OAuth token security and connection health](connectors/CONN-02-oauth-token-security.md)
 - [UI-04 dashboard KPI cards and campaign table](ui/UI-04-dashboard-kpis-and-campaign-table.md)
