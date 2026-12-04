@@ -47,7 +47,7 @@ Plain-language terms used below:
 - Application code, migrations, grants, CI workflow files, other people's tests and docs.
 - QA-03's Worker → AI → Backend end-to-end suite and `tests/e2e/` (El-Farouk Omar). Where QA-05
   drives the full loop it is named for what it proves (for example "3-org concurrent refresh").
-- Fixing any finding. Each is reported to its owner (§16).
+- Fixing any finding. Each is recorded with owners in this document (§16).
 - CI performance or coverage gates (CI is the DevOps CODEOWNERS area); gates are proposed as
   follow-ups only.
 - Browser/UI verification.
