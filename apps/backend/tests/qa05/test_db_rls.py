@@ -147,7 +147,7 @@ def test_rls_rejects_writes_tagged_with_another_org(
 
 
 # Tables that hold organization-owned rows and therefore need RLS: the 14 from migration 0007
-# (ADR 0001 §5) plus recommendation_audit_log (0015, pending INT-01 v1.2; derived from API-06:
+# (ADR 0001 §5) plus recommendation_audit_log (0015; INT-01 v1.2 ledger #17 decision record:
 # organization-scoped audit rows, same treatment as execution_logs).
 NEEDS_RLS = sorted({*ORG_ROWS, "recommendation_audit_log"})
 

@@ -74,7 +74,7 @@ re-verified by QA-05. Re-check each row against the current board before the dem
 | Anomaly / forecast | Yes (API, by tests) | AI-06 (#35, Hussein Elhaddad); API-05 (#40, Ahmed Ibrahem) |
 | Recommendation | Yes (API, by tests) | AI-04/AI-06 (Hussein Elhaddad); API-05 (#40, Ahmed Ibrahem) |
 | Simulation | Yes (API, by tests) | AI-05 (#33, Hussein Elhaddad); `GET /api/recommendations/{id}/simulations` (API-05) |
-| Human decision | Yes (API, by tests) | API-06 (#44, Ahmed Ibrahem); see QA-05 finding F3 on where decisions are audited |
+| Human decision | Yes (API, by tests) | API-06 (#44, Ahmed Ibrahem); decisions are recorded in `recommendation_audit_log` (INT-01 v1.2 ledger #17) |
 | Export | Yes (API, by tests) | API-08 (#42, Ahmed Ibrahem) |
 | End-to-end Worker → AI → Backend (QA-03) | Not delivered | QA-03 (El-Farouk Omar): no PR or branch on 3 Dec 2026 |
 
@@ -82,8 +82,6 @@ re-verified by QA-05. Re-check each row against the current board before the dem
 
 - `forecasts.value` is optional in the AI output but `NOT NULL` in the database
   (`breaking-mismatch` in `known-deviations.json`); forecast persistence (AI-06) must handle it.
-- `job_status_enum` includes `ERROR` in the database and Backend but not in `canonical.json` or the
-  UI type (`contract-stale`); INT-01 decision pending.
 - passlib logs `(trapped) error reading bcrypt version` on first hash; hashing works. Dependency
   pinning is a recorded follow-up.
 - The app and Worker connect to PostgreSQL as the superuser (ADR 0001), so database grants and
