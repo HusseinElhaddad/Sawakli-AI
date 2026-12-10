@@ -1,0 +1,79 @@
+{
+  "data": [
+    {
+      "id": "23851234567890",
+      "name": "Holiday Campaign 2026",
+      "status": "ACTIVE",
+      "objective": "OUTCOME_SALES",
+      "daily_budget": "5000",
+      "lifetime_budget": null,
+      "insights": {
+        "data": [
+          {
+            "impressions": "25340",
+            "clicks": "876",
+            "spend": "45.50",
+            "reach": "18420",
+            "ctr": "3.456",
+            "cpc": "0.052",
+            "cpp": "0.00247",
+            "date_start": "2026-11-15",
+            "date_stop": "2026-11-15"
+          }
+        ]
+      }
+    },
+    {
+      "id": "23851234567891",
+      "name": "Brand Awareness Q4",
+      "status": "ACTIVE",
+      "objective": "OUTCOME_AWARENESS",
+      "daily_budget": "8000",
+      "lifetime_budget": null,
+      "insights": {
+        "data": [
+          {
+            "impressions": "48920",
+            "clicks": "1205",
+            "spend": "72.30",
+            "reach": "35600",
+            "ctr": "2.463",
+            "cpc": "0.060",
+            "cpp": "0.00203",
+            "date_start": "2026-11-15",
+            "date_stop": "2026-11-15"
+          }
+        ]
+      }
+    },
+    {
+      "id": "23851234567892",
+      "name": "Summer Clearance",
+      "status": "PAUSED",
+      "objective": "OUTCOME_SALES",
+      "daily_budget": "3000",
+      "lifetime_budget": null,
+      "insights": {
+        "data": [
+          {
+            "impressions": "12850",
+            "clicks": "425",
+            "spend": "28.90",
+            "reach": "9640",
+            "ctr": "3.307",
+            "cpc": "0.068",
+            "cpp": "0.00300",
+            "date_start": "2026-11-15",
+            "date_stop": "2026-11-15"
+          }
+        ]
+      }
+    }
+  ],
+  "paging": {
+    "cursors": {
+      "before": "MAZDZD",
+      "after": "MjQZD"
+    }
+  }
+}

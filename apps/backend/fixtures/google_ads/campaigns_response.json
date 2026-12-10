@@ -1,0 +1,69 @@
+{
+  "results": [
+    {
+      "campaign": {
+        "resourceName": "customers/1234567890/campaigns/987654321",
+        "id": "987654321",
+        "name": "Summer Sale 2026",
+        "status": "ENABLED",
+        "advertisingChannelType": "SEARCH",
+        "biddingStrategyType": "TARGET_CPA"
+      },
+      "metrics": {
+        "impressions": "15420",
+        "clicks": "523",
+        "costMicros": "12500000",
+        "conversions": 42.5,
+        "ctr": 0.0339,
+        "averageCpc": "23891"
+      },
+      "segments": {
+        "date": "2026-11-15"
+      }
+    },
+    {
+      "campaign": {
+        "resourceName": "customers/1234567890/campaigns/987654322",
+        "id": "987654322",
+        "name": "Holiday Campaign 2026",
+        "status": "ENABLED",
+        "advertisingChannelType": "DISPLAY",
+        "biddingStrategyType": "MAXIMIZE_CONVERSIONS"
+      },
+      "metrics": {
+        "impressions": "28750",
+        "clicks": "891",
+        "costMicros": "18200000",
+        "conversions": 67.0,
+        "ctr": 0.0310,
+        "averageCpc": "20426"
+      },
+      "segments": {
+        "date": "2026-11-15"
+      }
+    },
+    {
+      "campaign": {
+        "resourceName": "customers/1234567890/campaigns/987654323",
+        "id": "987654323",
+        "name": "Brand Awareness Q4",
+        "status": "PAUSED",
+        "advertisingChannelType": "VIDEO",
+        "biddingStrategyType": "TARGET_IMPRESSION_SHARE"
+      },
+      "metrics": {
+        "impressions": "95300",
+        "clicks": "1240",
+        "costMicros": "8900000",
+        "conversions": 31.0,
+        "ctr": 0.0130,
+        "averageCpc": "7177"
+      },
+      "segments": {
+        "date": "2026-11-15"
+      }
+    }
+  ],
+  "fieldMask": "campaign.id,campaign.name,campaign.status,metrics.impressions,metrics.clicks,metrics.cost_micros,metrics.conversions",
+  "totalResultsCount": "3"
+}
