@@ -37,9 +37,7 @@ class MetaAdsQueryParams:
 
     start_date: str  # YYYY-MM-DD
     end_date: str  # YYYY-MM-DD
-    fields: list[str] = field(
-        default_factory=lambda: ["impressions", "clicks", "spend", "reach"]
-    )
+    fields: list[str] = field(default_factory=lambda: ["impressions", "clicks", "spend", "reach"])
     account_id: str | None = None
 
 

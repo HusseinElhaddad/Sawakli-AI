@@ -115,7 +115,7 @@ result = fetch_google_ads_data(
     customer_id="1234567890",
     developer_token="test_token",
     access_token="test_access",
-    use_mock=True  # Uses fixtures
+    use_mock=True,  # Uses fixtures
 )
 ```
 
@@ -128,7 +128,7 @@ result = fetch_meta_ads_data(
     data_source_id=source_id,
     account_id="act_123456789",
     access_token="test_access",
-    use_mock=True  # Uses fixtures
+    use_mock=True,  # Uses fixtures
 )
 ```
 
